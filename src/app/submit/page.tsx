@@ -1,71 +1,41 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { Icon } from "@/components/ui/Icon";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/user";
+import { projects } from "@/lib/projects/repository";
+import { SubmissionForm } from "@/components/submit/SubmissionForm";
 
 export const metadata: Metadata = {
   title: "Submit a project",
-  description: "List your Stellar project in the community directory.",
+  description: "Preview your Stellar project listing.",
   robots: { index: false, follow: true },
 };
-
-const requirements = [
-  { title: "Name and one-line description", detail: "What it is, in a sentence." },
-  { title: "Category and status", detail: "For example DeFi on mainnet, or a wallet on testnet." },
-  { title: "Links", detail: "Website or demo, plus the GitHub repository if it’s open source." },
-  { title: "Logo and cover image", detail: "Square logo; a wide screenshot or cover." },
-  { title: "Builders", detail: "The team members to show on the listing." },
-];
-
-async function SubmitAction() {
+async function AccountNotice() {
   const user = await getCurrentUser();
-
-  if (user) {
-    return (
-      <p className="notice">
-        <b>You’re signed in.</b> When submissions open, the form will appear on this page.
-      </p>
-    );
-  }
-
-  return (
-    <div className="submit-actions">
-      <Link href="/signup" className="button">
-        Create a free account <Icon name="arrowRight" />
-      </Link>
-      <Link href="/login?next=/submit" className="button-secondary">
-        Log in
-      </Link>
-    </div>
+  return user ? (
+    <p className="notice">
+      <b>You’re signed in.</b> You’re ready to publish when the database is connected.
+    </p>
+  ) : (
+    <p className="notice">
+      Publishing will require an account. <Link href="/signup">Create account</Link> or{" "}
+      <Link href="/login?next=/submit">log in</Link>.
+    </p>
   );
 }
-
-export default function SubmitPage() {
+export default async function SubmitPage() {
+  const slugs = await projects.listSlugs();
   return (
     <section className="submit-page container" aria-labelledby="submit-title">
-      <div className="submit-intro">
+      <header className="submit-intro">
         <p className="eyebrow">Submit a project</p>
-        <h1 id="submit-title">List your work on Stellar / Hunt</h1>
-        <p className="lede">
-          Listing is free for every project building on Stellar. Project submission isn’t open
-          yet: it arrives in the next release. Create an account now so you’re ready.
-        </p>
+        <h1 id="submit-title">Tell the community what you’re building</h1>
+        <p className="lede">Create a listing preview and check how your project will look.</p>
         <Suspense fallback={<div className="submit-actions-placeholder" />}>
-          <SubmitAction />
+          <AccountNotice />
         </Suspense>
-      </div>
-      <div className="submit-checklist">
-        <h2>What you’ll need</h2>
-        <ol>
-          {requirements.map((item) => (
-            <li key={item.title}>
-              <b>{item.title}</b>
-              <span>{item.detail}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      </header>
+      <SubmissionForm existingSlugs={slugs} />
     </section>
   );
 }

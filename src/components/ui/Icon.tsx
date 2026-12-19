@@ -41,21 +41,3 @@ export function Icon({ name, size = 16, ...props }: IconProps) {
   );
 }
 
-// Brand mark: four-point star, filled in the accent color by CSS.
-export function BrandMark({ size = 20 }: { size?: number }) {
-  return (
-    <svg
-      className="brand-mark"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M12 1.5c.6 5.4 4.1 9 10.5 10.5-6.4 1.5-9.9 5.1-10.5 10.5C11.4 17.1 7.9 13.5 1.5 12 7.9 10.5 11.4 6.9 12 1.5z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}

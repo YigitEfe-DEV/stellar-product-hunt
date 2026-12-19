@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
+import "./styles/brand.css";
 import "./styles/showcase.css";
 import "./styles/submit.css";
 

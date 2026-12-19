@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BuiltOnStellar, independenceDisclaimer } from "@/components/brand/BuiltOnStellar";
 import { BrandLink } from "./BrandLink";
 
 export function Footer() {
@@ -14,9 +15,10 @@ export function Footer() {
           <Link href="/submit">Submit a project</Link>
           <Link href="/signup">Create account</Link>
         </nav>
-        <p className="footer-note">
-          Independent community project. Not affiliated with the Stellar Development Foundation.
-        </p>
+        <div className="footer-note">
+          <p>{independenceDisclaimer}</p>
+          <BuiltOnStellar />
+        </div>
       </div>
     </footer>
   );

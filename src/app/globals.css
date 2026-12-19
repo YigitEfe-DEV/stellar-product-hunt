@@ -254,10 +254,6 @@ main:focus {
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.brand-mark {
-  color: var(--accent);
-  flex: none;
-}
 .brand-light {
   font-weight: 400;
   color: var(--text-muted);
@@ -757,73 +753,14 @@ main:focus {
 .breadcrumb a:hover {
   color: var(--text);
 }
-.project-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 24px;
-  align-items: start;
-  padding: 28px 0 36px;
-  border-bottom: 1px solid var(--border);
-}
-.project-header h1 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 48px;
-  line-height: 1.05;
-  margin: 6px 0 10px;
-}
-.project-header-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.project-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 56px;
-  padding-top: 36px;
-}
-.project-section h2,
-.project-details h2,
-.submit-checklist h2 {
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 14px;
-}
-.project-details dl {
-  margin: 0;
-  border-top: 1px solid var(--border);
-}
-.project-details dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--text-sm);
-}
-.project-details dt {
-  color: var(--text-muted);
-}
-.project-details dd {
-  margin: 0;
-  text-align: right;
-}
-.project-details a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ==========================================================================
    Submit
    ========================================================================== */
 .submit-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 64px;
   padding: 64px 0 88px;
+}
+.submit-intro {
+  max-width: 720px;
 }
 .submit-intro h1,
 .auth-intro h1 {
@@ -845,36 +782,6 @@ main:focus {
 }
 .submit-actions-placeholder {
   height: 72px;
-}
-.submit-checklist ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--border);
-  counter-reset: req;
-}
-.submit-checklist li {
-  display: grid;
-  gap: 2px;
-  padding: 14px 0 14px 40px;
-  border-bottom: 1px solid var(--border);
-  position: relative;
-  counter-increment: req;
-}
-.submit-checklist li::before {
-  content: counter(req, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 16px;
-  font-size: var(--text-xs);
-  color: var(--accent);
-}
-.submit-checklist b {
-  font-weight: 600;
-}
-.submit-checklist span {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 
 /* ==========================================================================
@@ -1037,22 +944,25 @@ main:focus {
 }
 .footer-note {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
   color: var(--text-muted);
   font-size: var(--text-xs);
   padding-top: 16px;
   border-top: 1px solid var(--border);
+}
+.footer-note p {
+  max-width: 62ch;
 }
 
 /* ==========================================================================
    Responsive
    ========================================================================== */
 @media (max-width: 960px) {
-  .submit-page,
   .auth-shell {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-  .project-body {
     grid-template-columns: 1fr;
     gap: 40px;
   }
@@ -1169,17 +1079,9 @@ main:focus {
     align-items: stretch;
     padding: 24px 20px;
   }
-  .project-header {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .project-header h1,
   .submit-intro h1,
   .auth-intro h1 {
     font-size: 36px;
-  }
-  .project-header-actions {
-    flex-wrap: wrap;
   }
   .submit-page,
   .auth-shell {

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BuiltOnStellar } from "@/components/brand/BuiltOnStellar";
 import { BrandLink } from "./BrandLink";
 import { HeaderAuth, HeaderAuthFallback } from "./HeaderAuth";
 import { MobileMenu } from "./MobileMenu";
@@ -17,6 +18,7 @@ export function Header() {
         </Suspense>
       </nav>
       <div className="header-actions">
+        <BuiltOnStellar size="sm" className="header-built-on" />
         <Suspense fallback={<HeaderAuthFallback />}>
           <HeaderAuth variant="desktop" />
         </Suspense>

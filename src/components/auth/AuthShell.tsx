@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BuiltOnStellar } from "@/components/brand/BuiltOnStellar";
 
 type AuthShellProps = {
   eyebrow?: string;
@@ -15,6 +16,7 @@ export function AuthShell({ eyebrow, title, intro, children, footer }: AuthShell
         {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>
         <p>{intro}</p>
+        <BuiltOnStellar className="auth-built-on" />
       </div>
       <div className="auth-panel">
         {children}
