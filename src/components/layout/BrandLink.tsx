@@ -1,8 +1,10 @@
+import Link from "next/link";
+
 export function BrandLink() {
   return (
-    <a className="brand" href="#">
+    <Link className="brand" href="/">
       <span className="brand-mark">✳</span> stellar
       <span className="brand-light">/hunt</span>
-    </a>
+    </Link>
   );
 }

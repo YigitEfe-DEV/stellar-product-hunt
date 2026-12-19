@@ -1,8 +1,19 @@
 // Public Supabase settings. Both values are safe to expose to the browser;
 // access control is enforced by Postgres row level security.
+function readEnv() {
+  return {
+    url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  };
+}
+
+export function isSupabaseConfigured() {
+  const { url, anonKey } = readEnv();
+  return Boolean(url && anonKey);
+}
+
 export function getSupabaseEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, anonKey } = readEnv();
 
   if (!url || !anonKey) {
     throw new Error(

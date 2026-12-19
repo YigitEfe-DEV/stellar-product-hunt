@@ -1,10 +1,9 @@
+import Link from "next/link";
+import { Suspense } from "react";
 import { BrandLink } from "./BrandLink";
-
-const navLinks = [
-  { href: "#discover", label: "Discover" },
-  { href: "#projects", label: "Projects" },
-  { href: "#builders", label: "Builders" },
-];
+import { HeaderAuth, HeaderAuthFallback } from "./HeaderAuth";
+import { MobileMenu } from "./MobileMenu";
+import { navLinks } from "./nav-links";
 
 export function Header() {
   return (
@@ -12,20 +11,23 @@ export function Header() {
       <BrandLink />
       <nav className="nav-links">
         {navLinks.map((link, index) => (
-          <a key={link.href} href={link.href} className={index === 0 ? "active" : undefined}>
+          <Link key={link.href} href={link.href} className={index === 0 ? "active" : undefined}>
             {link.label}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className="header-actions">
-        <button className="text-button">Log in</button>
-        <button className="button button-small">
-          Join the community <span>↗</span>
-        </button>
+        <Suspense fallback={<HeaderAuthFallback />}>
+          <HeaderAuth variant="desktop" />
+        </Suspense>
       </div>
-      <button className="menu-button" aria-label="Open menu">
-        ☰
-      </button>
+      <MobileMenu
+        accountSlot={
+          <Suspense fallback={<HeaderAuthFallback />}>
+            <HeaderAuth variant="mobile" />
+          </Suspense>
+        }
+      />
     </header>
   );
 }

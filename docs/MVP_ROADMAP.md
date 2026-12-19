@@ -8,12 +8,14 @@
 **Deliverables:** Running Next.js application, documented setup, responsive dark-first landing page, brand token system, and repository conventions.
 
 ## 2. Authentication
-**Tasks:** Generate typed database definitions for the Supabase clients created in Phase 1; add the session-refresh proxy; configure GitHub OAuth and email/password auth; build registration, login, logout, and callback routes; protect authenticated actions and handle session refresh.
+**Status:** Implemented. Email/password, GitHub OAuth, confirmation, password recovery, session-refresh proxy and header account menu. Needs Supabase project configuration (see README) before it works end to end.
+
+**Tasks:** Add the session-refresh proxy; configure GitHub OAuth and email/password auth; build registration, login, logout, and callback routes; protect authenticated actions and handle session refresh.
 
 **Deliverables:** Working email and GitHub sign-in flows, auth UI, secure session handling, and documented provider setup.
 
 ## 3. User Profiles
-**Tasks:** Create profile schema linked to Supabase Auth; build profile creation and editing; support avatar uploads, bios, and validated social links; add public profile pages.
+**Tasks:** Create profile schema linked to Supabase Auth and generate typed database definitions for the Supabase clients; build profile creation and editing; support avatar uploads, bios, and validated social links; add public profile pages.
 
 **Deliverables:** Editable developer profiles with stored avatars and shareable profile pages.
 

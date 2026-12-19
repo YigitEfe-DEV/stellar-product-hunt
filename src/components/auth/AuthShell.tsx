@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+
+type AuthShellProps = {
+  eyebrow: string;
+  title: ReactNode;
+  intro: string;
+  children: ReactNode;
+  footer?: ReactNode;
+};
+
+export function AuthShell({ eyebrow, title, intro, children, footer }: AuthShellProps) {
+  return (
+    <section className="auth-shell">
+      <div className="auth-intro">
+        <div className="eyebrow">{eyebrow}</div>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </div>
+      <div className="auth-panel">
+        {children}
+        {footer ? <div className="auth-footer">{footer}</div> : null}
+      </div>
+    </section>
+  );
+}

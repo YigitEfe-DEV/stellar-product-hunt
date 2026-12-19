@@ -10,9 +10,10 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 
 - Discover Stellar ecosystem projects by category and popularity
 - Search the project directory and switch between trending and newest
-- Upvote projects in the discovery interface
+- Upvote projects in the discovery interface (local to the browser for now)
+- Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
-- Planned: accounts, developer profiles, project publishing, comments, and ambassador verification
+- Planned: developer profiles, project publishing, comments, and ambassador verification
 
 ## Stack
 
@@ -20,7 +21,7 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - TypeScript
 - Tailwind CSS 4
 - Supabase PostgreSQL, Auth, and Storage (`@supabase/ssr` clients ready; features planned)
-- GitHub OAuth and email authentication (integration planned)
+- Supabase Auth: email/password and GitHub OAuth
 
 ## Getting started
 
@@ -32,7 +33,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The current discovery page uses sample project data; Supabase credentials are not required until authentication and persistence are implemented.
+Open [http://localhost:3000](http://localhost:3000). The current discovery page uses sample project data; Without Supabase credentials the site still runs, but login and sign-up show a "not configured" message.
 
 ## Environment variables
 
@@ -52,6 +53,41 @@ See `.env.example`. Never commit `.env.local` or production secrets.
 
 Both clients use the anon key, so row level security always applies. The service role key must never reach the browser.
 
+## Authentication
+
+| Route | Purpose |
+| --- | --- |
+| `/signup` | Email and password registration, or GitHub |
+| `/login` | Email and password login, or GitHub. Offers to resend the confirmation email for unconfirmed accounts |
+| `/forgot-password` | Sends a password reset email |
+| `/reset-password` | Sets a new password. Needs the session from the reset link |
+| `/auth/callback` | Route handler for OAuth, email confirmation and recovery links (`code` or `token_hash`) |
+
+- Forms post to Server Actions in `src/lib/auth/actions.ts`. Validation runs on the server; inputs also use native browser validation.
+- `src/proxy.ts` (Next.js 16 Proxy, formerly Middleware) calls `updateSession` in `src/lib/supabase/proxy.ts` on every request. It refreshes the session with `supabase.auth.getClaims()` and writes the auth cookies back.
+- The proxy sends signed-in users away from `/login`, `/signup` and `/forgot-password`, and sends visitors without a session from `/reset-password` to `/forgot-password`.
+- The header reads the user with `getCurrentUser()` (`src/lib/auth/user.ts`) inside `<Suspense>`, so the rest of each page is still prerendered.
+- `?next=` is accepted only as a relative path on this site.
+
+## Supabase setup
+
+Do these steps once per Supabase project. Nothing here is stored in the repository.
+
+1. Create a project at [supabase.com](https://supabase.com). Copy the project URL and anon key from **Project Settings > API** into `.env.local`.
+2. **Authentication > URL Configuration**
+   - Site URL: `http://localhost:3000` (your production URL when you deploy).
+   - Redirect URLs: add `http://localhost:3000/**` and your production URL with `/**`.
+3. **Authentication > Sign In / Providers > Email**: keep email sign-up enabled. Keep **Confirm email** on to require confirmation. With it off, new users are signed in straight away.
+4. **GitHub OAuth**
+   - On GitHub: **Settings > Developer settings > OAuth Apps > New OAuth App**. Set the authorization callback URL to `https://<project-ref>.supabase.co/auth/v1/callback`.
+   - In Supabase: **Authentication > Sign In / Providers > GitHub**. Enable it and paste the GitHub client ID and client secret.
+5. Optional, for links opened on another device or browser: by default, confirmation and reset links use PKCE and must be opened in the browser that requested them. To allow any browser, edit **Authentication > Email Templates**:
+   - Confirm signup: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/`
+   - Reset password: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
+6. The default Supabase email sender is rate-limited and meant for testing. Configure custom SMTP before launch.
+
+`NEXT_PUBLIC_` variables are inlined at build time. Set them in your hosting provider before building.
+
 ## Brand palette
 
 | Token | Hex |
@@ -66,15 +102,20 @@ Both clients use the anon key, so row level security always applies. The service
 ```text
 src/
   app/                  Routes, root layout and global styles (palette tokens)
+    (auth)/             /login, /signup, /forgot-password, /reset-password
+    auth/callback/      OAuth and email link handler
+  proxy.ts              Session refresh and auth redirects
   components/
-    layout/             Header, Footer, BrandLink (shared site shell)
+    layout/             Header, Footer, MobileMenu, AccountMenu, HeaderAuth
+    auth/               Auth page shell, forms and submit button
     home/               Homepage sections: Hero, SubmitProjectCta
     projects/           ProjectDiscovery, ProjectFilters, ProjectGrid, ProjectCard
   lib/
     types.ts            Shared domain types
     utils.ts            Project filtering and sorting
     sample-projects.ts  Sample data until projects live in Supabase
-    supabase/           Browser and server Supabase clients
+    auth/               Server Actions, current user, error messages, redirect checks
+    supabase/           Browser, server and proxy Supabase clients
 docs/                   Product roadmap
 ```
 

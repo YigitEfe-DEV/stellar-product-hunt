@@ -22,8 +22,8 @@ export async function createClient() {
             cookieStore.set(name, value, options);
           }
         } catch {
-          // Server Components cannot set cookies. Session refresh will be
-          // handled by the request proxy added with authentication (Phase 2).
+          // Server Components cannot set cookies. This is safe to ignore:
+          // src/proxy.ts refreshes the session on every request.
         }
       },
     },
