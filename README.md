@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stellar Product Hunt
 
-## Getting Started
+A community-driven home for the people building a more open financial system on Stellar. Discover ecosystem projects, meet builders, and share what you are making.
 
-First, run the development server:
+## Product vision
+
+Stellar Product Hunt helps the Stellar community find useful projects and helps builders reach the people who can use and support their work. Anyone can register. Stellar Ambassador verification is a separate application and manual administrator review process.
+
+## Features
+
+- Discover Stellar ecosystem projects by category and popularity
+- Search the project directory and switch between trending and newest
+- Upvote projects in the discovery interface
+- Responsive, dark-first interface using the Stellar Product Hunt palette
+- Planned: accounts, developer profiles, project publishing, comments, and ambassador verification
+
+## Stack
+
+- Next.js App Router and React
+- TypeScript
+- Tailwind CSS 4
+- Supabase PostgreSQL, Auth, and Storage (integration planned)
+- GitHub OAuth and email authentication (integration planned)
+
+## Getting started
+
+Requirements: Node.js 20.9+ and npm.
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The current discovery page uses sample project data; Supabase credentials are not required until authentication and persistence are implemented.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+See `.env.example` for the names reserved for the upcoming Supabase integration. Never commit `.env.local` or production secrets.
 
-## Learn More
+## Brand palette
 
-To learn more about Next.js, take a look at the following resources:
+| Token | Hex |
+| --- | --- |
+| Primary | `#222831` |
+| Secondary | `#393E46` |
+| Accent | `#FFD369` |
+| Light | `#EEEEEE` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+src/app/       App Router routes, global layout, and design tokens
+src/components Shared interface components (next implementation phases)
+src/lib/       Supabase and domain helpers (next implementation phases)
+docs/          Product roadmap and implementation notes
+public/        Static assets
+```
 
-## Deploy on Vercel
+## Roadmap
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [docs/MVP_ROADMAP.md](docs/MVP_ROADMAP.md) for the ten implementation phases.

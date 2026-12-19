@@ -1,0 +1,51 @@
+# Stellar Product Hunt MVP Roadmap
+
+## 1. Project Foundation
+**Tasks:** Set up the public repository and Next.js App Router with TypeScript; establish a scalable `src/app`, `src/components`, `src/lib`, and `docs` structure; install stable framework and styling dependencies; define the four brand colors as design tokens; build a responsive shared site shell and initial discovery experience.
+
+**Deliverables:** Running Next.js application, documented setup, responsive dark-first landing page, brand token system, and repository conventions.
+
+## 2. Authentication
+**Tasks:** Add Supabase project configuration and typed client helpers; configure GitHub OAuth and email/password auth; build registration, login, logout, and callback routes; protect authenticated actions and handle session refresh.
+
+**Deliverables:** Working email and GitHub sign-in flows, auth UI, secure session handling, and documented provider setup.
+
+## 3. User Profiles
+**Tasks:** Create profile schema linked to Supabase Auth; build profile creation and editing; support avatar uploads, bios, and validated social links; add public profile pages.
+
+**Deliverables:** Editable developer profiles with stored avatars and shareable profile pages.
+
+## 4. Project Showcase
+**Tasks:** Define project schema and ownership rules; implement project submission and editing forms; support cover image upload and description, category, GitHub, and demo URL fields; add project detail pages.
+
+**Deliverables:** Owner-managed project listings and detailed project pages with media and outbound links.
+
+## 5. Project Discovery
+**Tasks:** Query featured, trending, and newest projects; add categories, search, and filtering; create responsive listing and detail navigation; provide empty and loading states.
+
+**Deliverables:** Searchable discovery feed with featured, trending, newest, and category views.
+
+## 6. Voting System
+**Tasks:** Add unique user/project vote records and database constraints; implement authenticated vote and unvote actions; show live vote counts; define trending ranking inputs.
+
+**Deliverables:** One upvote per user per project with reliable counts and ranking.
+
+## 7. Community Interaction
+**Tasks:** Add project comments tied to authenticated profiles; implement comment creation and display; add basic profile links and interaction affordances; validate and sanitize submitted content.
+
+**Deliverables:** Project discussions and builder identity links.
+
+## 8. Ambassador Verification
+**Tasks:** Define ambassador application data and status workflow; build application form and applicant status view; restrict decisions to administrators; display a special badge only after approval.
+
+**Deliverables:** Separate manual ambassador review workflow and verified profile badge.
+
+## 9. Admin Dashboard
+**Tasks:** Define administrator authorization; build user and project moderation views; support comment moderation; review, approve, or reject ambassador applications with audit-friendly status updates.
+
+**Deliverables:** Restricted admin tools for user, project, comment, and ambassador application management.
+
+## 10. MVP Polish & Launch
+**Tasks:** Refine desktop and mobile layouts; complete loading, empty, and error states; review accessibility and form validation; configure production environment variables, deployment, storage policies, and operational documentation.
+
+**Deliverables:** Responsive production release with documented deployment, environment configuration, and launch readiness.
