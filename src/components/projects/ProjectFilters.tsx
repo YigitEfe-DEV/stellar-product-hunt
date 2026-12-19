@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { projectCategories, sortOptions } from "@/lib/sample-projects";
-import type { DiscoveryParams, ProjectCategory, SortOption } from "@/lib/types";
+import { projectCategories, sortOptions } from "@/lib/projects/catalog";
+import type { DiscoveryParams, ProjectCategoryId, SortOption } from "@/lib/projects/types";
 
 type ProjectFiltersProps = {
   params: DiscoveryParams;
-  categoryCounts: Map<ProjectCategory, number>;
+  categoryCounts: Map<ProjectCategoryId, number>;
   total: number;
-  onCategoryChange: (category: ProjectCategory | null) => void;
+  onCategoryChange: (category: ProjectCategoryId | null) => void;
   onSearchChange: (search: string) => void;
   onSortChange: (sort: SortOption) => void;
 };
@@ -43,13 +43,16 @@ export function ProjectFilters({
     return () => document.removeEventListener("keydown", handleKey);
   }, []);
 
-  const chips: { value: ProjectCategory | null; label: string; count: number }[] = [
+  // Only categories that have listings (or are selected) get a chip.
+  const chips: { value: ProjectCategoryId | null; label: string; count: number }[] = [
     { value: null, label: "All", count: total },
-    ...projectCategories.map((category) => ({
-      value: category,
-      label: category,
-      count: categoryCounts.get(category) ?? 0,
-    })),
+    ...projectCategories
+      .map((category) => ({
+        value: category.id,
+        label: category.label,
+        count: categoryCounts.get(category.id) ?? 0,
+      }))
+      .filter((chip) => chip.count > 0 || chip.value === params.category),
   ];
 
   return (

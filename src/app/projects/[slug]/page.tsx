@@ -5,26 +5,27 @@ import { UpvoteButton } from "@/components/projects/UpvoteButton";
 import { Icon } from "@/components/ui/Icon";
 import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { getProjectBySlug, seedProjects } from "@/lib/sample-projects";
+import { categoryLabel, statusLabel } from "@/lib/projects/catalog";
+import { projects } from "@/lib/projects/repository";
 
-export function generateStaticParams() {
-  return seedProjects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  return (await projects.listSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await projects.getProjectBySlug(slug);
   if (!project) return {};
 
   return {
     title: project.name,
-    description: project.description,
+    description: project.shortDescription,
     alternates: { canonical: `/projects/${project.slug}` },
     // Seed listings are short; index project pages once teams submit full listings.
     robots: { index: false, follow: true },
-    openGraph: { title: project.name, description: project.description, type: "website" },
+    openGraph: { title: project.name, description: project.shortDescription, type: "website" },
   };
 }
 
@@ -34,7 +35,7 @@ function hostname(url: string) {
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await projects.getProjectBySlug(slug);
   if (!project) notFound();
 
   return (
@@ -48,11 +49,11 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       <header className="project-header">
         <ProjectMark name={project.name} size="lg" />
         <div className="project-header-text">
-          <p className="eyebrow">{project.category}</p>
+          <p className="eyebrow">{categoryLabel(project.category)}</p>
           <h1>{project.name}</h1>
-          <p className="lede">{project.description}</p>
+          <p className="lede">{project.shortDescription}</p>
           <div className="project-meta">
-            {project.stage ? <StatusBadge stage={project.stage} /> : null}
+            <StatusBadge status={project.status} />
             {project.tags.map((tag) => (
               <span key={tag} className="tag">
                 {tag}
@@ -61,8 +62,8 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </div>
         </div>
         <div className="project-header-actions">
-          {project.website ? (
-            <a className="button" href={project.website} target="_blank" rel="noopener noreferrer">
+          {project.links.website ? (
+            <a className="button" href={project.links.website} target="_blank" rel="noopener noreferrer">
               Visit website <Icon name="external" />
             </a>
           ) : null}
@@ -85,18 +86,18 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           <dl>
             <div>
               <dt>Category</dt>
-              <dd>{project.category}</dd>
+              <dd>{categoryLabel(project.category)}</dd>
             </div>
             <div>
               <dt>Status</dt>
-              <dd>{project.stage ?? "Not provided"}</dd>
+              <dd>{statusLabel(project.status)}</dd>
             </div>
             <div>
               <dt>Website</dt>
               <dd>
-                {project.website ? (
-                  <a href={project.website} target="_blank" rel="noopener noreferrer">
-                    {hostname(project.website)}
+                {project.links.website ? (
+                  <a href={project.links.website} target="_blank" rel="noopener noreferrer">
+                    {hostname(project.links.website)}
                   </a>
                 ) : (
                   "Not provided"

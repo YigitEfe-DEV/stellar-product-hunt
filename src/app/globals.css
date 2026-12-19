@@ -653,7 +653,7 @@ main:focus {
 .status-live .status-dot {
   background: var(--light);
 }
-.status-dev .status-dot {
+.status-building .status-dot {
   border-style: dashed;
 }
 

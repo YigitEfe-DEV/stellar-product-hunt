@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { Project } from "@/lib/types";
+import { categoryLabel } from "@/lib/projects/catalog";
+import type { Project } from "@/lib/projects/types";
 import { UpvoteButton } from "./UpvoteButton";
 
 // One directory row. The name links to the detail page and the link covers
@@ -16,10 +17,10 @@ export function ProjectCard({ project }: { project: Project }) {
             {project.name}
           </Link>
         </h3>
-        <p className="project-row-description">{project.description}</p>
+        <p className="project-row-description">{project.shortDescription}</p>
         <div className="project-meta">
-          <span>{project.category}</span>
-          {project.stage ? <StatusBadge stage={project.stage} /> : null}
+          <span>{categoryLabel(project.category)}</span>
+          <StatusBadge status={project.status} />
           {project.tags.map((tag) => (
             <span key={tag} className="tag">
               {tag}
