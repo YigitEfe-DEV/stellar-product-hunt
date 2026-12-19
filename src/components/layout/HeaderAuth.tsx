@@ -16,7 +16,7 @@ export async function HeaderAuth({ variant }: { variant: "desktop" | "mobile" })
           Log in
         </Link>
         <Link className="button button-small" href="/signup">
-          Create account <span>↗</span>
+          Create account
         </Link>
       </>
     );

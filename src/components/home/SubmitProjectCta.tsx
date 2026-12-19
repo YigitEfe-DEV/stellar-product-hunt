@@ -1,16 +1,17 @@
+import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
+
 export function SubmitProjectCta() {
   return (
-    <div className="bottom-cta" id="builders">
+    <aside className="cta-band" aria-labelledby="submit-cta-title">
       <div>
-        <span className="eyebrow">MADE SOMETHING ON STELLAR?</span>
-        <h2>
-          Your project belongs <em>here.</em>
-        </h2>
-        <p>Put your work in front of the people building what’s next.</p>
+        <p className="eyebrow">Missing a project?</p>
+        <h2 id="submit-cta-title">Building on Stellar? List it here.</h2>
+        <p>Submissions open soon. Listing is free for every Stellar project.</p>
       </div>
-      <a className="button" href="#projects">
-        Submit a project <span>↗</span>
-      </a>
-    </div>
+      <Link className="button" href="/submit">
+        See what you’ll need <Icon name="arrowRight" />
+      </Link>
+    </aside>
   );
 }

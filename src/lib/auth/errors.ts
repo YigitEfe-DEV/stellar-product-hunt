@@ -24,5 +24,5 @@ export const redirectErrorMessages: Record<string, string> = {
 };
 
 export function authErrorMessage(error: AuthError) {
-  return (error.code && messages[error.code]) || "Something went wrong. Try again.";
+  return (error.code && messages[error.code]) || "We couldn’t complete that request. Check your connection and try again.";
 }

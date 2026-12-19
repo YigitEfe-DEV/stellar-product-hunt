@@ -1,20 +1,20 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { BrandLink } from "./BrandLink";
 import { HeaderAuth, HeaderAuthFallback } from "./HeaderAuth";
 import { MobileMenu } from "./MobileMenu";
-import { navLinks } from "./nav-links";
+import { NavLinks, NavLinksFallback } from "./NavLinks";
 
 export function Header() {
   return (
     <header className="topbar">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <BrandLink />
-      <nav className="nav-links">
-        {navLinks.map((link, index) => (
-          <Link key={link.href} href={link.href} className={index === 0 ? "active" : undefined}>
-            {link.label}
-          </Link>
-        ))}
+      <nav className="nav-links" aria-label="Main">
+        <Suspense fallback={<NavLinksFallback />}>
+          <NavLinks />
+        </Suspense>
       </nav>
       <div className="header-actions">
         <Suspense fallback={<HeaderAuthFallback />}>

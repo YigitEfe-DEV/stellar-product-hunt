@@ -4,17 +4,15 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 
-export const metadata: Metadata = { title: "Log in — Stellar / Hunt" };
+export const metadata: Metadata = {
+  title: "Log in",
+  robots: { index: false, follow: true },
+};
 
 export default function LoginPage() {
   return (
     <AuthShell
-      eyebrow="WELCOME BACK"
-      title={
-        <>
-          Log in to <em>Stellar / Hunt.</em>
-        </>
-      }
+      title="Log in to Stellar / Hunt"
       intro="Pick up where you left off: discover projects and connect with builders."
       footer={
         <>

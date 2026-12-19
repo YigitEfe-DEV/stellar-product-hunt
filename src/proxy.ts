@@ -6,6 +6,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static files and images; run on every page, route and action.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Skip static files, images and metadata routes; run on every page,
+  // route handler and Server Action.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|opengraph-image|twitter-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

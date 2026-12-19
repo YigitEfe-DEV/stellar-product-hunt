@@ -1,24 +1,46 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Hero } from "@/components/home/Hero";
 import { SubmitProjectCta } from "@/components/home/SubmitProjectCta";
-import { ProjectDiscovery } from "@/components/projects/ProjectDiscovery";
+import {
+  ProjectDiscovery,
+  ProjectDiscoveryFallback,
+} from "@/components/projects/ProjectDiscovery";
+import { siteConfig } from "@/lib/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: siteConfig.name,
+  description: siteConfig.description,
+  url: siteConfig.url,
+};
 
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
       <Hero />
-      <section className="content" id="discover">
+      <section className="discover container" id="discover" aria-labelledby="discover-title">
         <div className="section-heading">
           <div>
-            <div className="eyebrow muted">THE COMMUNITY PICKS</div>
-            <h2>
-              Find your next <em>favorite.</em>
-            </h2>
+            <h2 id="discover-title">Stellar projects</h2>
           </div>
-          <a href="#projects" className="view-link">
-            View all projects <span>↗</span>
-          </a>
+          <p className="seed-note">
+            <b>Seed listings</b> added from public information. Upvotes are kept in this browser
+            until account voting launches.
+          </p>
         </div>
-        <ProjectDiscovery />
+        <Suspense fallback={<ProjectDiscoveryFallback />}>
+          <ProjectDiscovery />
+        </Suspense>
         <SubmitProjectCta />
       </section>
     </>

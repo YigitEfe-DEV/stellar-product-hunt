@@ -4,17 +4,16 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 
-export const metadata: Metadata = { title: "Create account — Stellar / Hunt" };
+export const metadata: Metadata = {
+  title: "Create account",
+  robots: { index: false, follow: true },
+};
 
 export default function SignupPage() {
   return (
     <AuthShell
-      eyebrow="JOIN THE COMMUNITY"
-      title={
-        <>
-          Build in the <em>open.</em>
-        </>
-      }
+      eyebrow="Free for every Stellar builder"
+      title="Create your account"
       intro="Anyone can join. Share what you’re building on Stellar and meet the people behind it."
       footer={
         <>

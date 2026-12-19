@@ -7,7 +7,7 @@ export function GitHubButton({ next, label }: { next: string; label: string }) {
   return (
     <form action={signInWithGitHub}>
       <input type="hidden" name="next" value={next} />
-      <SubmitButton label={label} pendingLabel="Redirecting to GitHub" variant="secondary" />
+      <SubmitButton label={label} pendingLabel="Redirecting to GitHub" variant="secondary" icon="github" />
     </form>
   );
 }

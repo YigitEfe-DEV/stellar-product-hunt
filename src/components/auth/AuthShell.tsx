@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type AuthShellProps = {
-  eyebrow: string;
+  eyebrow?: string;
   title: ReactNode;
   intro: string;
   children: ReactNode;
@@ -12,7 +12,7 @@ export function AuthShell({ eyebrow, title, intro, children, footer }: AuthShell
   return (
     <section className="auth-shell">
       <div className="auth-intro">
-        <div className="eyebrow">{eyebrow}</div>
+        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>
         <p>{intro}</p>
       </div>

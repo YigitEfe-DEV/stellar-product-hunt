@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { signOut } from "@/lib/auth/actions";
 import type { SessionUser } from "@/lib/auth/user";
 import { UserAvatar } from "./UserAvatar";
@@ -36,7 +37,7 @@ export function AccountMenu({ user }: { user: SessionUser }) {
         onClick={() => setOpen((value) => !value)}
       >
         <UserAvatar user={user} />
-        <span aria-hidden="true">▾</span>
+        <Icon name="chevronDown" size={14} />
       </button>
       {open ? (
         <div className="account-dropdown" role="menu">

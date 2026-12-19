@@ -1,42 +1,33 @@
+import Link from "next/link";
+import { ProjectMark } from "@/components/ui/ProjectMark";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { Project } from "@/lib/types";
+import { UpvoteButton } from "./UpvoteButton";
 
-type ProjectCardProps = {
-  project: Project;
-  highlight: string;
-  voted: boolean;
-  onVote: (id: number) => void;
-};
-
-export function ProjectCard({ project, highlight, voted, onVote }: ProjectCardProps) {
+// One directory row. The name links to the detail page and the link covers
+// the row; the upvote button sits above that link so both stay usable.
+export function ProjectCard({ project }: { project: Project }) {
   return (
-    <article className="project-card">
-      <div className="card-top">
-        <div className={`project-icon ${project.accent}`}>{project.symbol}</div>
-        <button
-          onClick={() => onVote(project.id)}
-          className={voted ? "vote-button voted" : "vote-button"}
-          aria-label={`Upvote ${project.name}`}
-          aria-pressed={voted}
-        >
-          <span>↑</span>
-          {project.votes}
-        </button>
-      </div>
-      <div className="project-category">
-        {project.category} <span>·</span> {highlight}
-      </div>
-      <h3>{project.name}</h3>
-      <p className="project-description">{project.description}</p>
-      <div className="card-footer">
-        <div className="tag-list">
+    <li className="project-row">
+      <ProjectMark name={project.name} />
+      <div className="project-row-body">
+        <h3 className="project-row-title">
+          <Link href={`/projects/${project.slug}`} className="row-link">
+            {project.name}
+          </Link>
+        </h3>
+        <p className="project-row-description">{project.description}</p>
+        <div className="project-meta">
+          <span>{project.category}</span>
+          {project.stage ? <StatusBadge stage={project.stage} /> : null}
           {project.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
+            <span key={tag} className="tag">
+              {tag}
+            </span>
           ))}
         </div>
-        <button className="arrow-button" aria-label={`View ${project.name}`}>
-          ↗
-        </button>
       </div>
-    </article>
+      <UpvoteButton slug={project.slug} name={project.name} />
+    </li>
   );
 }

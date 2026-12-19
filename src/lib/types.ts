@@ -1,18 +1,22 @@
-export type ProjectAccent = "gold" | "blue" | "violet" | "green" | "pink" | "cyan";
+export type ProjectCategory = "DeFi" | "Wallets" | "Developer tools";
 
-export type ProjectCategory = "DeFi" | "Payments" | "Wallets" | "Developer tools";
-
-export type CategoryFilter = "All projects" | ProjectCategory;
-
-export type SortOption = "Trending" | "Newest";
+export type ProjectStage = "Mainnet" | "Testnet" | "In development";
 
 export type Project = {
-  id: number;
+  // URL segment for /projects/<slug>. Unique across all projects.
+  slug: string;
   name: string;
-  symbol: string;
   category: ProjectCategory;
   description: string;
-  votes: number;
-  accent: ProjectAccent;
+  stage?: ProjectStage;
+  website?: string;
   tags: string[];
+};
+
+export type SortOption = "top" | "name";
+
+export type DiscoveryParams = {
+  category: ProjectCategory | null;
+  sort: SortOption;
+  search: string;
 };

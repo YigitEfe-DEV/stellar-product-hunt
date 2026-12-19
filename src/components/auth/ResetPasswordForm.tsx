@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { updatePassword, type AuthFormState } from "@/lib/auth/actions";
 import { FormMessage } from "./FormMessage";
 import { SubmitButton } from "./SubmitButton";
@@ -16,7 +17,7 @@ export function ResetPasswordForm() {
       <div className="auth-form">
         <FormMessage success={state.success} />
         <Link href="/" className="button auth-submit">
-          Go to discovery <span aria-hidden="true">→</span>
+          Go to discovery <Icon name="arrowRight" />
         </Link>
       </div>
     );

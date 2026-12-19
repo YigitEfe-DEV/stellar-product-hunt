@@ -10,7 +10,9 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 
 - Discover Stellar ecosystem projects by category and popularity
 - Search the project directory and switch between trending and newest
-- Upvote projects in the discovery interface (local to the browser for now)
+- Ranked project list with category filters, search and sort kept in the URL
+- Project pages at `/projects/<slug>` and a submission guide at `/submit` (submission opens in Phase 4)
+- Upvotes (kept in the browser session until account voting, Phase 6)
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
 - Planned: developer profiles, project publishing, comments, and ambassador verification
@@ -44,6 +46,7 @@ See `.env.example`. Never commit `.env.local` or production secrets.
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Browser and server clients |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Browser and server clients |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Not used yet (admin tasks, Phase 9) |
+| `SITE_URL` | Server only | Canonical origin for metadata, sitemap and robots. Without it (or Vercel's production URL) the site is `noindex` |
 
 ## Supabase clients
 
@@ -103,21 +106,32 @@ Do these steps once per Supabase project. Nothing here is stored in the reposito
 src/
   app/                  Routes, root layout and global styles (palette tokens)
     (auth)/             /login, /signup, /forgot-password, /reset-password
+    projects/[slug]/    Project detail page
+    submit/             Submission guide (form arrives in Phase 4)
     auth/callback/      OAuth and email link handler
   proxy.ts              Session refresh and auth redirects
   components/
     layout/             Header, Footer, MobileMenu, AccountMenu, HeaderAuth
     auth/               Auth page shell, forms and submit button
     home/               Homepage sections: Hero, SubmitProjectCta
-    projects/           ProjectDiscovery, ProjectFilters, ProjectGrid, ProjectCard
+    projects/           ProjectDiscovery, ProjectFilters, ProjectList, ProjectCard, UpvoteButton
+    ui/                 Icon, StatusBadge, ProjectMark
   lib/
     types.ts            Shared domain types
     utils.ts            Project filtering and sorting
-    sample-projects.ts  Sample data until projects live in Supabase
+    sample-projects.ts  Seed listings until projects live in Supabase
+    votes.ts            Session upvote store shared by every upvote button
+    site.ts             Site name, description and canonical URL
     auth/               Server Actions, current user, error messages, redirect checks
     supabase/           Browser, server and proxy Supabase clients
 docs/                   Product roadmap
 ```
+
+## Design and SEO
+
+See [docs/UX_AUDIT.md](docs/UX_AUDIT.md) for the competitor comparison, the UI/UX audit and the decisions behind the current interface. The four brand colors are fixed; every other color in `src/app/globals.css` is a derived token.
+
+SEO: metadata and Open Graph from `src/app/layout.tsx`, `robots.ts`, `sitemap.ts`, a generated Open Graph image and `WebSite` JSON-LD on the home page. Auth, submit and seed project pages are `noindex`.
 
 ## Roadmap
 
