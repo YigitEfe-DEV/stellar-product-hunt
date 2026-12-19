@@ -1,12 +1,14 @@
 # Stellar Product Hunt MVP Roadmap
 
 ## 1. Project Foundation
+**Status:** Complete. Shared layout and components, palette tokens, Supabase browser and server clients.
+
 **Tasks:** Set up the public repository and Next.js App Router with TypeScript; establish a scalable `src/app`, `src/components`, `src/lib`, and `docs` structure; install stable framework and styling dependencies; define the four brand colors as design tokens; build a responsive shared site shell and initial discovery experience.
 
 **Deliverables:** Running Next.js application, documented setup, responsive dark-first landing page, brand token system, and repository conventions.
 
 ## 2. Authentication
-**Tasks:** Add Supabase project configuration and typed client helpers; configure GitHub OAuth and email/password auth; build registration, login, logout, and callback routes; protect authenticated actions and handle session refresh.
+**Tasks:** Generate typed database definitions for the Supabase clients created in Phase 1; add the session-refresh proxy; configure GitHub OAuth and email/password auth; build registration, login, logout, and callback routes; protect authenticated actions and handle session refresh.
 
 **Deliverables:** Working email and GitHub sign-in flows, auth UI, secure session handling, and documented provider setup.
 

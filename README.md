@@ -19,7 +19,7 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - Next.js App Router and React
 - TypeScript
 - Tailwind CSS 4
-- Supabase PostgreSQL, Auth, and Storage (integration planned)
+- Supabase PostgreSQL, Auth, and Storage (`@supabase/ssr` clients ready; features planned)
 - GitHub OAuth and email authentication (integration planned)
 
 ## Getting started
@@ -36,7 +36,21 @@ Open [http://localhost:3000](http://localhost:3000). The current discovery page 
 
 ## Environment variables
 
-See `.env.example` for the names reserved for the upcoming Supabase integration. Never commit `.env.local` or production secrets.
+See `.env.example`. Never commit `.env.local` or production secrets.
+
+| Variable | Exposure | Used by |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | Browser and server clients |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Browser and server clients |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only | Not used yet (admin tasks, Phase 9) |
+
+## Supabase clients
+
+- `src/lib/supabase/client.ts`: `createClient()` for Client Components (`createBrowserClient`).
+- `src/lib/supabase/server.ts`: async `createClient()` for Server Components, Server Functions and Route Handlers (`createServerClient` with Next.js cookies). Marked `server-only`.
+- `src/lib/supabase/env.ts`: reads and checks the public environment variables.
+
+Both clients use the anon key, so row level security always applies. The service role key must never reach the browser.
 
 ## Brand palette
 
@@ -50,11 +64,18 @@ See `.env.example` for the names reserved for the upcoming Supabase integration.
 ## Project structure
 
 ```text
-src/app/       App Router routes, global layout, and design tokens
-src/components Shared interface components (next implementation phases)
-src/lib/       Supabase and domain helpers (next implementation phases)
-docs/          Product roadmap and implementation notes
-public/        Static assets
+src/
+  app/                  Routes, root layout and global styles (palette tokens)
+  components/
+    layout/             Header, Footer, BrandLink (shared site shell)
+    home/               Homepage sections: Hero, SubmitProjectCta
+    projects/           ProjectDiscovery, ProjectFilters, ProjectGrid, ProjectCard
+  lib/
+    types.ts            Shared domain types
+    utils.ts            Project filtering and sorting
+    sample-projects.ts  Sample data until projects live in Supabase
+    supabase/           Browser and server Supabase clients
+docs/                   Product roadmap
 ```
 
 ## Roadmap
