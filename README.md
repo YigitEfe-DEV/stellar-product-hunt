@@ -136,7 +136,9 @@ Security is enforced in the database, not only in the UI:
 
 ## Stellar brand
 
-The official Stellar logo (`public/brand/stellar-logo-white.png`, from the Stellar press kit) is used unaltered in a small "Built on Stellar" link, kept apart from and smaller than the stellar/hunt wordmark, following the [Stellar brand policy](https://stellar.org/brand-policy). The footer carries the disclaimer: "This is an independent project, not affiliated with, sponsored or endorsed by the Stellar Development Foundation." Seed project logos and covers come from each project's official website; sources are listed in `public/projects/SOURCES.md`.
+The official Stellar logo (`public/brand/stellar-logo-white.png`, from the Stellar press kit) is used unaltered in a small "Built on Stellar" link, kept apart from and smaller than the product wordmark, following the [Stellar brand policy](https://stellar.org/brand-policy). The footer carries the disclaimer: "This is an independent project, not affiliated with, sponsored or endorsed by the Stellar Development Foundation." "Stellar" describes the ecosystem only. The working name "Stellar / Hunt" is temporary: using "Stellar" in a product name needs written permission from the Stellar Development Foundation, so the product will move to a neutral name (working direction: "Orbit"). The name is set in `src/lib/brand.ts`; the wordmark in `BrandLink` and the Open Graph image are updated by hand.
+
+Seed project logos and covers come from each project's official website; sources are listed in `public/projects/SOURCES.md`.
 
 ## Project structure
 

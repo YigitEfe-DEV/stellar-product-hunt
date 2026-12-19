@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { productName, productTagline } from "@/lib/brand";
 
-export const alt = "Stellar / Hunt — Discover projects built on Stellar";
+export const alt = `${productName} — ${productTagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

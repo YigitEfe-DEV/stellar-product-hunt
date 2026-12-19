@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/layout/UserAvatar";
 import { Icon } from "@/components/ui/Icon";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getProfileByUsername } from "@/lib/profiles/queries";
+import { productName } from "@/lib/brand";
 
 export async function generateMetadata({
   params,
@@ -17,7 +18,7 @@ export async function generateMetadata({
   const name = profile.display_name ?? `@${profile.username}`;
   return {
     title: `${name} (@${profile.username})`,
-    description: profile.bio ?? `${name} on Stellar / Hunt.`,
+    description: profile.bio ?? `${name} on ${productName}.`,
     alternates: { canonical: `/u/${profile.username}` },
     // Profiles stay out of search results until members can choose to be
     // listed; links on them are still followed.

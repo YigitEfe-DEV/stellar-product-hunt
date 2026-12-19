@@ -105,29 +105,36 @@ export const seedProjects: Project[] = [
     source: "seed",
   },
   {
-    slug: "freighter",
-    name: "Freighter",
+    slug: "varial",
+    name: "Varial",
+    logo: {
+      src: "/projects/varial/logo.png",
+      alt: "Varial icon",
+      width: 256,
+      height: 256,
+      credit: "Official brand assets",
+    },
+    cover: {
+      src: "/projects/varial/cover.jpg",
+      alt: "Varial: Your Everyday Stellar Wallet",
+      width: 1600,
+      height: 840,
+      credit: "Official website",
+    },
     category: "wallets",
-    shortDescription: "Browser extension wallet for Stellar accounts and Soroban dapps.",
+    shortDescription: "Non-custodial Stellar wallet for browser and mobile, formerly Freighter.",
     status: "live",
-    tags: ["Browser extension"],
+    tags: ["Browser extension", "Mobile"],
     stellarTechnologies: ["soroban"],
-    // freighter.app now redirects (301) to varialwallet.com; the name is kept until
-    // the rebrand is confirmed. See public/projects/SOURCES.md.
-    links: { website: "https://varialwallet.com", github: "https://github.com/stellar/freighter" },
+    links: { website: "https://varialwallet.com/", github: "https://github.com/stellar/freighter" },
     team: [],
     source: "seed",
   },
   {
     slug: "stellar-laboratory",
     name: "Stellar Laboratory",
-    logo: {
-      src: "/projects/stellar-laboratory/logo.png",
-      alt: "Stellar Laboratory icon",
-      width: 256,
-      height: 256,
-      credit: "Official website",
-    },
+    // No logo: the Lab's icon is the Stellar logo itself, which this site shows
+    // only in the separate "Built on Stellar" link. The card uses "SL" initials.
     category: "developer-tools",
     shortDescription: "Web tool for building, signing and submitting Stellar transactions.",
     status: "live",

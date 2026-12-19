@@ -64,7 +64,7 @@ export type ProjectLinks = {
 export type ProjectTeamMember = {
   name: string;
   role?: string;
-  // Stellar / Hunt username, when the member has a profile here.
+  // Username on this site, when the member has a profile here.
   username?: string;
   // External profile (GitHub, X, personal site).
   url?: string;

@@ -13,6 +13,7 @@ import type { Project, ProjectImage } from "@/lib/projects/types";
 import { BuiltOnStellar } from "@/components/brand/BuiltOnStellar";
 import { Icon } from "@/components/ui/Icon";
 import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
+import { productName } from "@/lib/brand";
 
 type Props = { existingSlugs: string[] };
 
@@ -527,7 +528,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                       : k === "role"
                         ? "Role"
                         : k === "username"
-                          ? "Stellar / Hunt username"
+                          ? `${productName} username`
                           : "Profile URL"}
                   </label>
                   <input
@@ -560,7 +561,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                       : k === "role"
                         ? "Optional, such as Founder or Engineer."
                         : k === "username"
-                          ? "Optional Stellar / Hunt account name."
+                          ? `Optional ${productName} account name.`
                           : "Optional public profile URL, such as example.com."}
                   </small>
                   {errors[`team.${i}.${k}`] ? (
