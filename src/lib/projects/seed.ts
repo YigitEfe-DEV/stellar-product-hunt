@@ -4,10 +4,19 @@ import type { Project } from "./types";
 // positioning and linked to their official sites. They keep the directory
 // useful until teams submit their own listings. Nothing here claims an
 // endorsement: no votes, no team members, no story beyond the one-liner.
+// Logos and covers come from each official website; see
+// public/projects/SOURCES.md for the exact URLs.
 export const seedProjects: Project[] = [
   {
     slug: "blend",
     name: "Blend",
+    logo: {
+      src: "/projects/blend/logo.png",
+      alt: "Blend logo",
+      width: 256,
+      height: 256,
+      credit: "Official website",
+    },
     category: "defi",
     shortDescription: "Liquidity protocol for creating and using isolated lending pools on Stellar.",
     status: "live",
@@ -20,6 +29,20 @@ export const seedProjects: Project[] = [
   {
     slug: "aquarius",
     name: "Aquarius",
+    logo: {
+      src: "/projects/aquarius/logo.png",
+      alt: "Aquarius logo",
+      width: 128,
+      height: 128,
+      credit: "Official website",
+    },
+    cover: {
+      src: "/projects/aquarius/cover.png",
+      alt: "Aquarius banner with the Aquarius logo and the line Stellar’s DeFi Hub",
+      width: 1388,
+      height: 694,
+      credit: "Official website",
+    },
     category: "defi",
     shortDescription: "Liquidity layer for Stellar with AMM pools and rewards voted on by AQUA holders.",
     status: "live",
@@ -32,6 +55,20 @@ export const seedProjects: Project[] = [
   {
     slug: "stellarx",
     name: "StellarX",
+    logo: {
+      src: "/projects/stellarx/logo.png",
+      alt: "StellarX logo",
+      width: 180,
+      height: 180,
+      credit: "Official website",
+    },
+    cover: {
+      src: "/projects/stellarx/cover.png",
+      alt: "StellarX banner with the line A better way to trade",
+      width: 1200,
+      height: 630,
+      credit: "Official website",
+    },
     category: "defi",
     shortDescription: "Trading interface for the Stellar decentralized exchange.",
     status: "live",
@@ -44,6 +81,20 @@ export const seedProjects: Project[] = [
   {
     slug: "lobstr",
     name: "LOBSTR",
+    logo: {
+      src: "/projects/lobstr/logo.png",
+      alt: "LOBSTR logo",
+      width: 256,
+      height: 256,
+      credit: "Official website",
+    },
+    cover: {
+      src: "/projects/lobstr/cover.jpg",
+      alt: "LOBSTR banner: Your crypto. Own it. The simple, secure crypto wallet.",
+      width: 1600,
+      height: 840,
+      credit: "Official website",
+    },
     category: "wallets",
     shortDescription: "Mobile and web wallet for holding, sending and trading Stellar assets.",
     status: "live",
@@ -61,13 +112,22 @@ export const seedProjects: Project[] = [
     status: "live",
     tags: ["Browser extension"],
     stellarTechnologies: ["soroban"],
-    links: { website: "https://www.freighter.app" },
+    // freighter.app now redirects (301) to varialwallet.com; the name is kept until
+    // the rebrand is confirmed. See public/projects/SOURCES.md.
+    links: { website: "https://varialwallet.com", github: "https://github.com/stellar/freighter" },
     team: [],
     source: "seed",
   },
   {
     slug: "stellar-laboratory",
     name: "Stellar Laboratory",
+    logo: {
+      src: "/projects/stellar-laboratory/logo.png",
+      alt: "Stellar Laboratory icon",
+      width: 256,
+      height: 256,
+      credit: "Official website",
+    },
     category: "developer-tools",
     shortDescription: "Web tool for building, signing and submitting Stellar transactions.",
     status: "live",
@@ -80,6 +140,13 @@ export const seedProjects: Project[] = [
   {
     slug: "stellarexpert",
     name: "StellarExpert",
+    logo: {
+      src: "/projects/stellarexpert/logo.png",
+      alt: "StellarExpert logo",
+      width: 192,
+      height: 192,
+      credit: "Official website",
+    },
     category: "analytics",
     shortDescription: "Block explorer and analytics for Stellar accounts, assets and contracts.",
     status: "live",

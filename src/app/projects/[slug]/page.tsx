@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { UpvoteButton } from "@/components/projects/UpvoteButton";
+import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { Icon } from "@/components/ui/Icon";
-import { ProjectMark } from "@/components/ui/ProjectMark";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { categoryLabel, statusLabel } from "@/lib/projects/catalog";
 import { projects } from "@/lib/projects/repository";
 
+// Cache Components needs at least one param to validate the route at build
+// time. With an empty catalogue, the placeholder resolves to notFound().
+const PLACEHOLDER_SLUG = "__placeholder__";
+
 export async function generateStaticParams() {
-  return (await projects.listSlugs()).map((slug) => ({ slug }));
+  const slugs = await projects.listSlugs();
+  if (slugs.length === 0) return [{ slug: PLACEHOLDER_SLUG }];
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -19,18 +22,39 @@ export async function generateMetadata({
   const project = await projects.getProjectBySlug(slug);
   if (!project) return {};
 
+  const url = `/projects/${project.slug}`;
+  const images = project.cover
+    ? [
+        {
+          url: project.cover.src,
+          width: project.cover.width,
+          height: project.cover.height,
+          alt: project.cover.alt,
+        },
+      ]
+    : undefined;
+
   return {
     title: project.name,
     description: project.shortDescription,
-    alternates: { canonical: `/projects/${project.slug}` },
-    // Seed listings are short; index project pages once teams submit full listings.
-    robots: { index: false, follow: true },
-    openGraph: { title: project.name, description: project.shortDescription, type: "website" },
+    alternates: { canonical: url },
+    // Seed listings are short (thin content); index a project page once its
+    // team submits the full listing.
+    robots: project.source === "seed" ? { index: false, follow: true } : undefined,
+    openGraph: {
+      title: project.name,
+      description: project.shortDescription,
+      type: "website",
+      url,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.name,
+      description: project.shortDescription,
+      images,
+    },
   };
-}
-
-function hostname(url: string) {
-  return new URL(url).hostname.replace(/^www\./, "");
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
@@ -39,74 +63,13 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   if (!project) notFound();
 
   return (
-    <article className="project-page container">
+    <article className="project-page showcase-page container">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link href="/#discover">
           <Icon name="arrowLeft" size={14} /> All projects
         </Link>
       </nav>
-
-      <header className="project-header">
-        <ProjectMark name={project.name} size="lg" />
-        <div className="project-header-text">
-          <p className="eyebrow">{categoryLabel(project.category)}</p>
-          <h1>{project.name}</h1>
-          <p className="lede">{project.shortDescription}</p>
-          <div className="project-meta">
-            <StatusBadge status={project.status} />
-            {project.tags.map((tag) => (
-              <span key={tag} className="tag">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="project-header-actions">
-          {project.links.website ? (
-            <a className="button" href={project.links.website} target="_blank" rel="noopener noreferrer">
-              Visit website <Icon name="external" />
-            </a>
-          ) : null}
-          <UpvoteButton slug={project.slug} name={project.name} size="lg" />
-        </div>
-      </header>
-
-      <div className="project-body">
-        <section className="project-section" aria-labelledby="about-title">
-          <h2 id="about-title">About this listing</h2>
-          <p className="notice">
-            <b>Seed listing.</b> We added this project from public information. The full
-            write-up, screenshots and builder profiles appear once the team claims or submits
-            the listing.
-          </p>
-        </section>
-
-        <aside className="project-details" aria-labelledby="details-title">
-          <h2 id="details-title">Details</h2>
-          <dl>
-            <div>
-              <dt>Category</dt>
-              <dd>{categoryLabel(project.category)}</dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>{statusLabel(project.status)}</dd>
-            </div>
-            <div>
-              <dt>Website</dt>
-              <dd>
-                {project.links.website ? (
-                  <a href={project.links.website} target="_blank" rel="noopener noreferrer">
-                    {hostname(project.links.website)}
-                  </a>
-                ) : (
-                  "Not provided"
-                )}
-              </dd>
-            </div>
-          </dl>
-        </aside>
-      </div>
+      <ProjectShowcase project={project} />
     </article>
   );
 }

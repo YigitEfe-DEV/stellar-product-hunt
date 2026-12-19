@@ -1,0 +1,41 @@
+/* ==========================================================================
+   "Built on Stellar" lockup
+   The official Stellar logo is shown unaltered (no recolor, crop, effects or
+   opacity). It sits apart from the stellar/hunt wordmark and stays smaller
+   than it, as the Stellar brand policy asks.
+   ========================================================================== */
+.built-on-stellar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.built-on-stellar img {
+  display: block;
+  flex: none;
+}
+.built-on-stellar:hover .built-on-stellar-label {
+  color: var(--text);
+}
+
+/* Header: separated from the account actions by a hairline. */
+.header-built-on {
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
+}
+@media (max-width: 1080px) {
+  .header-built-on {
+    display: none;
+  }
+}
+
+.auth-built-on {
+  margin-top: 32px;
+}
+
+.submit-built-on {
+  margin-top: 20px;
+}
