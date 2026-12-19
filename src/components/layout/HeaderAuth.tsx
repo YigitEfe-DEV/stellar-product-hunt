@@ -26,10 +26,13 @@ export async function HeaderAuth({ variant }: { variant: "desktop" | "mobile" })
 
   return (
     <div className="mobile-account">
-      <div className="mobile-identity">
+      <Link
+        href={user.username ? `/u/${user.username}` : "/settings/profile"}
+        className="mobile-identity"
+      >
         <UserAvatar user={user} />
-        <span>{user.name ?? user.email}</span>
-      </div>
+        <span>{user.name ?? (user.username ? `@${user.username}` : user.email)}</span>
+      </Link>
       <form action={signOut}>
         <button type="submit" className="text-button">
           Log out

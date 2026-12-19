@@ -15,6 +15,8 @@
 **Deliverables:** Working email and GitHub sign-in flows, auth UI, secure session handling, and documented provider setup.
 
 ## 3. User Profiles
+**Status:** Implemented, except avatar uploads (avatars come from GitHub; others show initials). Migration `supabase/migrations/20261220120000_create_profiles.sql` must be applied to the Supabase project.
+
 **Tasks:** Create profile schema linked to Supabase Auth and generate typed database definitions for the Supabase clients; build profile creation and editing; support avatar uploads, bios, and validated social links; add public profile pages.
 
 **Deliverables:** Editable developer profiles with stored avatars and shareable profile pages.

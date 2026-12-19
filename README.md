@@ -13,6 +13,7 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - Ranked project list with category filters, search and sort kept in the URL
 - Project pages at `/projects/<slug>` and a submission guide at `/submit` (submission opens in Phase 4)
 - Upvotes (kept in the browser session until account voting, Phase 6)
+- Builder profiles at `/u/<username>` with an edit page
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
 - Planned: developer profiles, project publishing, comments, and ambassador verification
@@ -88,8 +89,40 @@ Do these steps once per Supabase project. Nothing here is stored in the reposito
    - Confirm signup: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/`
    - Reset password: `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
 6. The default Supabase email sender is rate-limited and meant for testing. Configure custom SMTP before launch.
+7. **Apply the database migrations** in `supabase/migrations/`, in file-name order. Either paste each file into **SQL Editor** and run it, or link the project and push with the Supabase CLI:
+
+   ```bash
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+
+   After any schema change, regenerate the types:
+
+   ```bash
+   npx supabase gen types typescript --project-id <project-ref> > src/lib/supabase/database.types.ts
+   ```
 
 `NEXT_PUBLIC_` variables are inlined at build time. Set them in your hosting provider before building.
+
+## Profiles
+
+Every account gets a row in `public.profiles` from the `on_auth_user_created` trigger. It is created on sign-up, and the migration backfills existing users.
+
+- **Username:** taken from the GitHub login or the email name. Characters outside the allowed set become `-`. A numeric suffix is added if the name is taken or reserved.
+- **GitHub sign-ups** also get their display name, avatar and GitHub link.
+
+| Route | Purpose |
+| --- | --- |
+| `/u/<username>` | Public profile: name, bio, links, join date, projects (empty until Phase 4) |
+| `/settings/profile` | Edit username, display name, bio, website and GitHub link (signed-in only) |
+
+Security is enforced in the database, not only in the UI:
+
+- **RLS:** anyone (`anon`, `authenticated`) can read profiles. A signed-in user can update only the row whose `id` equals `auth.uid()`.
+- **Column grants:** API roles keep only `SELECT`, plus `UPDATE` on `username`, `display_name`, `bio`, `website_url` and `github_url` for `authenticated`. `id`, `avatar_url`, `created_at` and `updated_at` cannot be written through the API. No API role can insert or delete profiles: rows come from the trigger and are removed with the auth user (`on delete cascade`).
+- **Constraints:** username format (3–30 characters, lowercase `a-z 0-9 - _`), a reserved-name list, a unique index, length limits, and URL formats. The same rules are in `src/lib/profiles/validation.ts` for clear form errors.
+- **Internal functions:** the helper functions live in the non-exposed `private` schema with `EXECUTE` revoked from API roles. The exception is the pure reserved-name check, which the username constraint needs.
+- **Not indexed:** profile pages are `noindex` until members can choose whether to be listed.
 
 ## Brand palette
 
@@ -108,6 +141,8 @@ src/
     (auth)/             /login, /signup, /forgot-password, /reset-password
     projects/[slug]/    Project detail page
     submit/             Submission guide (form arrives in Phase 4)
+    u/[username]/       Public profile
+    settings/profile/   Profile editing
     auth/callback/      OAuth and email link handler
   proxy.ts              Session refresh and auth redirects
   components/
@@ -123,7 +158,9 @@ src/
     votes.ts            Session upvote store shared by every upvote button
     site.ts             Site name, description and canonical URL
     auth/               Server Actions, current user, error messages, redirect checks
-    supabase/           Browser, server and proxy Supabase clients
+    profiles/           Profile validation, queries and the update Server Action
+    supabase/           Browser, server and proxy Supabase clients, database types
+supabase/migrations/    SQL migrations (apply in order)
 docs/                   Product roadmap
 ```
 

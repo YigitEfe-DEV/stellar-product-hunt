@@ -5,7 +5,7 @@ import { getSupabaseEnv, isSupabaseConfigured } from "./env";
 
 // Pages only for signed-out visitors, and pages that need a session.
 const guestOnlyPaths = ["/login", "/signup", "/forgot-password"];
-const protectedPaths = ["/reset-password"];
+const protectedPaths = ["/reset-password", "/settings"];
 
 function matches(pathname: string, paths: string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -54,7 +54,13 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (!isSignedIn && matches(pathname, protectedPaths)) {
-    return redirectWithCookies(request, response, "/forgot-password?error=session_expired");
+    // The reset page needs the session from a recovery link; other
+    // protected pages send visitors to log in and come back.
+    const target =
+      pathname === "/reset-password"
+        ? "/forgot-password?error=session_expired"
+        : `/login?next=${encodeURIComponent(pathname)}`;
+    return redirectWithCookies(request, response, target);
   }
 
   return response;
