@@ -115,6 +115,16 @@
 .showcase-meta .status {
   font-size: var(--text-sm);
 }
+.showcase-meta-link {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border-control);
+  text-underline-offset: 3px;
+}
+.showcase-meta-link:hover {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
 .showcase-meta-tech {
   padding: 2px 8px;
   border: 1px solid var(--border);

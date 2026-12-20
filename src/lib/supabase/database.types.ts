@@ -47,7 +47,8 @@ export type Database = {
       projects: {
         Row: {
           id: string;
-          owner_id: string;
+          // Null for directory (seed) listings; see the directory_listings migration.
+          owner_id: string | null;
           slug: string;
           name: string;
           short_description: string;

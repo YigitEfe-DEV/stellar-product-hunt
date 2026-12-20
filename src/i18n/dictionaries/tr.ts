@@ -75,12 +75,12 @@ export const tr: Dictionary = {
   },
   discover: {
     metaTitle: "Projeleri keşfet",
-    heading: "Stellar projeleri",
+    heading: "Liderlik tablosu",
     featuredHeading: "Öne çıkanlar",
     featuredBadge: "Öne çıkan",
-    seedNoteTitle: "Başlangıç kayıtları",
+    seedNoteTitle: "Oy sayısına göre sıralanır.",
     seedNoteBody:
-      " herkese açık bilgilerden eklendi. Gönderilen projelerdeki oylar hesabına kaydedilir.",
+      " Oy vermek için giriş yap; en çok oy alan projeler üste çıkar. Başlangıç kayıtları herkese açık bilgilerden eklendi.",
     filterLabel: "Kategoriye göre filtrele",
     all: "Tümü",
     searchPlaceholder: "Projelerde ara",
@@ -99,6 +99,8 @@ export const tr: Dictionary = {
     upvote: "Oy ver: {name}",
     upvoteWithCount: "Oy ver: {name} ({count})",
     voteError: "Oyun kaydedilemedi. Lütfen tekrar dene.",
+    rankLabel: "{rank}. sıra",
+    voteUnavailable: "Bu kayıt için oylama yakında açılacak.",
   },
   cta: {
     eyebrow: "Eksik bir proje mi var?",
@@ -158,9 +160,9 @@ export const tr: Dictionary = {
     seeAll: "{category}: tümünü gör",
   },
   comments: {
-    heading: "Tartışma",
+    heading: "Yorumlar ve geri bildirim",
     count: { one: "{count} yorum", other: "{count} yorum" },
-    seedNote: "Ekip bu proje kaydını gönderdiğinde tartışma alanı açılır.",
+    seedNote: "Bu kayıt için yorumlar yakında açılacak.",
     unconfiguredNote: "Yorumlar için bağlı bir veritabanı gerekir.",
     signInPrompt: "Ekibe soru sormak ya da geri bildirim paylaşmak için giriş yap.",
     signInAction: "Yorum yazmak için giriş yap",

@@ -29,7 +29,7 @@ export function mapProjectRow(row: ProjectRow, recentVoteCount = 0): Project {
 
   return {
     id: row.id,
-    ownerId: row.owner_id,
+    ownerId: row.owner_id ?? undefined,
     slug: row.slug,
     name: row.name,
     shortDescription: row.short_description,

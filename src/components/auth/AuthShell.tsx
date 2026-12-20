@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { BuiltOnStellar } from "@/components/brand/BuiltOnStellar";
 import { AuthCosmos } from "@/components/space/auth3d/AuthCosmos";
 import { StarField } from "@/components/space/StarField";
 
@@ -20,7 +19,6 @@ export function AuthShell({ eyebrow, title, intro, children, footer }: AuthShell
           {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
           <h1>{title}</h1>
           <p>{intro}</p>
-          <BuiltOnStellar className="auth-built-on" />
           <AuthCosmos />
         </div>
         <div className="auth-panel">

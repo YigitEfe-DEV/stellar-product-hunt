@@ -758,6 +758,82 @@ main:focus {
   border-left: 1px solid currentColor;
   opacity: 0.9;
 }
+/* The wrapper anchors the message shown when a vote cannot be stored. */
+.upvote-wrap {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+.upvote-message {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.upvote-message:empty {
+  display: none;
+}
+
+/* Leaderboard: a rank column before the logo; the Stellar mark in gold,
+   silver and bronze for the top three. */
+.project-leaderboard .project-row {
+  grid-template-columns: 44px auto minmax(0, 1fr) auto;
+}
+.project-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+.project-rank-number {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.project-rank-none {
+  color: var(--text-muted);
+  opacity: 0.45;
+}
+.stellar-medal {
+  display: block;
+}
+.stellar-medal-gold {
+  color: #ffd369;
+  filter: drop-shadow(0 0 8px #ffd36966);
+}
+.stellar-medal-silver {
+  color: #d7dce3;
+  filter: drop-shadow(0 0 6px #d7dce340);
+}
+.stellar-medal-bronze {
+  color: #d38b52;
+  filter: drop-shadow(0 0 6px #d38b5240);
+}
+.project-row-gold,
+.project-row-silver,
+.project-row-bronze {
+  background: linear-gradient(90deg, var(--medal-tint), transparent 55%);
+}
+.project-row-gold {
+  --medal-tint: #ffd36914;
+}
+.project-row-silver {
+  --medal-tint: #d7dce30d;
+}
+.project-row-bronze {
+  --medal-tint: #d38b520f;
+}
 
 .featured-badge {
   display: inline-flex;
@@ -1274,9 +1350,22 @@ main:focus {
   .project-row-description {
     font-size: var(--text-sm);
   }
-  .project-row > .upvote {
+  .project-row .upvote {
     min-width: 48px;
     min-height: 52px;
+  }
+  .project-leaderboard .project-row {
+    grid-template-columns: 28px auto minmax(0, 1fr) auto;
+  }
+  .project-rank {
+    min-height: 40px;
+  }
+  .project-rank-number {
+    font-size: 19px;
+  }
+  .project-rank .stellar-medal {
+    width: 24px;
+    height: auto;
   }
   .cta-band {
     flex-direction: column;

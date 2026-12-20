@@ -11,15 +11,16 @@ import {
   categoryLabel,
   getTechnology,
   statusDescription,
-  statusLabel,
 } from "@/lib/projects/catalog";
 import { categoryHref } from "@/lib/projects/discovery";
 import type { Project, ProjectLinks } from "@/lib/projects/types";
 import { ProjectCard } from "./ProjectCard";
 import { UpvoteButton } from "./UpvoteButton";
 
-// Full project page body: identity and primary action, cover, key facts,
-// links, story, technologies, team and related projects. Used by
+// Full project page body, in the order a visitor uses it: what it is and the
+// main actions (try it, upvote, source), cover, story and technologies with
+// links and team beside them, then comments and related projects. Status and
+// category appear once, in the header. Used by
 // /projects/[slug] and by the submission preview, so it stays a plain
 // synchronous component: no data fetching and no server-only imports. With
 // `preview` the listing is not published yet, so upvoting is replaced by a
@@ -39,17 +40,8 @@ function linkMeta(copy: ShowcaseCopy): Record<LinkKey, { label: string; icon: Ic
   };
 }
 
-// Links grouped by what the visitor wants to do. Community and Docs have no
-// fields in ProjectLinks yet, so they stay empty and are never rendered;
-// add keys here once the data model has them.
-function linkGroups(copy: ShowcaseCopy): { id: string; label: string; keys: LinkKey[] }[] {
-  return [
-    { id: "try", label: copy.groupTry, keys: ["demo", "website"] },
-    { id: "source", label: copy.groupSource, keys: ["github"] },
-    { id: "community", label: copy.groupCommunity, keys: [] },
-    { id: "docs", label: copy.groupDocs, keys: [] },
-  ];
-}
+// Link order: try it first, then the source.
+const LINK_ORDER: LinkKey[] = ["demo", "website", "github"];
 
 type ProjectShowcaseProps = {
   project: Project;
@@ -96,7 +88,6 @@ export function ProjectShowcase({
   // In the preview the submit page's "Preview" h2 sits above the title.
   const Title = preview ? "h3" : "h1";
   const Heading = preview ? "h4" : "h2";
-  const Subheading = preview ? "h5" : "h3";
   const idPrefix = `showcase-${project.slug || "preview"}`;
   const isSeed = project.source === "seed";
   const category = categoryLabel(dict, project.category);
@@ -107,12 +98,9 @@ export function ProjectShowcase({
 
   const href = (key: LinkKey) => project.links[key]?.trim() || undefined;
   const meta = linkMeta(copy);
-  const groups = linkGroups(copy).flatMap((group) => {
-    const links = group.keys.flatMap((key) => {
-      const url = href(key);
-      return url ? [{ key, url, ...meta[key] }] : [];
-    });
-    return links.length > 0 ? [{ ...group, links }] : [];
+  const links = LINK_ORDER.flatMap((key) => {
+    const url = href(key);
+    return url ? [{ key, url, ...meta[key] }] : [];
   });
 
   // Primary action: the demo when there is one, else the website.
@@ -125,11 +113,6 @@ export function ProjectShowcase({
       ? { url: website, label: copy.visitWebsite }
       : null;
 
-  const listing = isSeed
-    ? copy.listingSeed
-    : preview
-      ? copy.listingPreview
-      : copy.listingSubmitted;
   const showAbout = about.length > 0 || isSeed || preview;
   const showBuiltWith = technologies.length > 0 || project.tags.length > 0 || preview;
 
@@ -146,8 +129,12 @@ export function ProjectShowcase({
             {project.isFeatured ? (
               <span className="featured-badge">{dict.discover.featuredBadge}</span>
             ) : null}
-            <StatusBadge status={project.status} />
-            <span>{category}</span>
+            <span title={statusDescription(dict, project.status)}>
+              <StatusBadge status={project.status} />
+            </span>
+            <Link className="showcase-meta-link" href={categoryHref(lang, project.category)}>
+              {category}
+            </Link>
             {technologies.map((technology) => (
               <span key={technology.id} className="showcase-meta-tech">
                 {technology.label}
@@ -215,67 +202,27 @@ export function ProjectShowcase({
           team. On wide screens the grid puts facts, links and team in the
           right rail next to the story. */}
       <div className="showcase-body">
-        <aside className="showcase-rail showcase-rail-facts" aria-label={copy.detailsLabel}>
-          <section className="showcase-aside-section" aria-labelledby={`${idPrefix}-facts`}>
-            <Heading className="showcase-rail-heading" id={`${idPrefix}-facts`}>
-              {copy.keyFacts}
-            </Heading>
-            <dl className="showcase-details">
-              <div>
-                <dt>{copy.status}</dt>
-                <dd>
-                  <span className="showcase-detail-value">{statusLabel(dict, project.status)}</span>
-                  <span className="showcase-detail-note">{statusDescription(dict, project.status)}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>{copy.category}</dt>
-                <dd>
-                  <Link className="showcase-detail-link" href={categoryHref(lang, project.category)}>
-                    {category}
-                  </Link>
-                </dd>
-              </div>
-              <div>
-                <dt>{copy.listing}</dt>
-                <dd>{listing}</dd>
-              </div>
-              {isSeed && project.team.length === 0 ? (
-                <div>
-                  <dt>{copy.team}</dt>
-                  <dd className="showcase-detail-note">{copy.teamSeed}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </section>
-
-          {groups.length > 0 ? (
+        {links.length > 0 ? (
+          <aside className="showcase-rail showcase-rail-facts" aria-label={copy.detailsLabel}>
             <section className="showcase-aside-section" aria-labelledby={`${idPrefix}-links`}>
               <Heading className="showcase-rail-heading" id={`${idPrefix}-links`}>
                 {copy.links}
               </Heading>
-              {groups.map((group) => (
-                <div key={group.id} className="showcase-link-group">
-                  <Subheading className="showcase-link-group-label" id={`${idPrefix}-links-${group.id}`}>
-                    {group.label}
-                  </Subheading>
-                  <ul className="showcase-links" aria-labelledby={`${idPrefix}-links-${group.id}`}>
-                    {group.links.map((link) => (
-                      <li key={link.key}>
-                        <a href={link.url} target="_blank" rel="noopener noreferrer">
-                          <span className="showcase-link-label">{link.label}</span>
-                          <span className="showcase-link-url">{displayUrl(link.url)}</span>
-                          <Icon name={link.icon} />
-                          <NewTabNote text={newTab} />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              <ul className="showcase-links">
+                {links.map((link) => (
+                  <li key={link.key}>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">
+                      <span className="showcase-link-label">{link.label}</span>
+                      <span className="showcase-link-url">{displayUrl(link.url)}</span>
+                      <Icon name={link.icon} />
+                      <NewTabNote text={newTab} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </section>
-          ) : null}
-        </aside>
+          </aside>
+        ) : null}
 
         {showAbout || showBuiltWith ? (
           <div className="showcase-main">
