@@ -12,21 +12,21 @@ type UpvoteButtonProps = {
 };
 
 export function UpvoteButton({ slug, name, size = "md", label }: UpvoteButtonProps) {
-  const { hasVoted, votesFor, toggle } = useUpvotes();
+  const { hasVoted, toggle } = useUpvotes();
   const voted = hasVoted(slug);
-  const count = votesFor(slug);
 
   return (
     <button
       type="button"
       className={`upvote upvote-${size}${voted ? " is-voted" : ""}`}
       aria-pressed={voted}
-      aria-label={`Upvote ${name}, ${count} ${count === 1 ? "upvote" : "upvotes"}`}
+      aria-label={`Upvote ${name}`}
       onClick={() => toggle(slug)}
     >
       <Icon name="upvote" size={size === "lg" ? 20 : 18} />
       {label ? <span className="upvote-label" aria-hidden="true">{label}</span> : null}
-      {count > 0 ? <span className="upvote-count">{count}</span> : null}
+      {/* No count: votes live in this browser session until Phase 6 stores
+          them, so any number here would read as a project-wide total. */}
     </button>
   );
 }

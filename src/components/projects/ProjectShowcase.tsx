@@ -20,7 +20,7 @@ import { UpvoteButton } from "./UpvoteButton";
 // synchronous component: no data fetching and no server-only imports. With
 // `preview` the listing is not published yet, so upvoting is replaced by a
 // note, empty sections show a hint for the submitter, and headings start
-// one level lower (the preview sits under the submit page's own h1).
+// two levels lower (the title sits under the submit page's "Preview" h2).
 
 // Every user-visible string in this component, in one place for i18n.
 const copy = {
@@ -112,9 +112,10 @@ function NewTabNote() {
 }
 
 export function ProjectShowcase({ project, related, preview = false }: ProjectShowcaseProps) {
-  const Title = preview ? "h2" : "h1";
-  const Heading = preview ? "h3" : "h2";
-  const Subheading = preview ? "h4" : "h3";
+  // In the preview the submit page's "Preview" h2 sits above the title.
+  const Title = preview ? "h3" : "h1";
+  const Heading = preview ? "h4" : "h2";
+  const Subheading = preview ? "h5" : "h3";
   const idPrefix = `showcase-${project.slug || "preview"}`;
   const isSeed = project.source === "seed";
   const category = categoryLabel(project.category);
