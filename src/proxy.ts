@@ -7,6 +7,7 @@ import {
   matchAcceptLanguage,
   type Locale,
 } from "@/i18n/config";
+import { knownProjectSlugs } from "@/lib/projects/repository";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // The directory moved from / to /discover. Shared links with discovery
@@ -42,6 +43,7 @@ export async function proxy(request: NextRequest) {
     if (path === "/" && discoveryParams.some((key) => searchParams.has(key))) {
       return redirectToDiscover(request, lang);
     }
+    if (isUnknownProject(path)) return notFound(request, lang, path);
     return withSession(request, lang, path, () => NextResponse.next({ request }));
   }
 
@@ -63,6 +65,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (hasDiscoveryParams) return redirectToDiscover(request, defaultLocale);
+  if (isUnknownProject(pathname)) return notFound(request, defaultLocale, pathname);
 
   const internal = request.nextUrl.clone();
   internal.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
@@ -93,6 +96,27 @@ function withSession(
     respond,
     checkAccess: true,
   });
+}
+
+// /projects/<slug> for a slug that does not exist, when the proxy can tell.
+function isUnknownProject(path: string) {
+  const match = /^\/projects\/([^/]+)\/?$/.exec(path);
+  if (!match) return false;
+  const slugs = knownProjectSlugs();
+  if (slugs === null) return false;
+  try {
+    return !slugs.has(decodeURIComponent(match[1]));
+  } catch {
+    return true; // malformed escape: no project can have this slug
+  }
+}
+
+// Rewrite to a path no route matches, so the localized not-found page
+// renders with a 404 status instead of a streamed 200.
+function notFound(request: NextRequest, lang: Locale, path: string) {
+  const internal = request.nextUrl.clone();
+  internal.pathname = `/${lang}/_not-found`;
+  return withSession(request, lang, path, () => NextResponse.rewrite(internal, { request }));
 }
 
 function redirectToDiscover(request: NextRequest, lang: Locale) {
