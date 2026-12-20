@@ -81,55 +81,6 @@ export const nebulaFragmentShader = /* glsl */ `
   }
 `;
 
-// --- Planet: a dark banded body with a bright rim, lit by the distant sun.
-// uHover warms and brightens the rim.
-export const planetVertexShader = /* glsl */ `
-  varying vec3 vObjNormal;
-  varying vec3 vWorldNormal;
-  varying vec3 vWorldPos;
-  void main() {
-    vObjNormal = normal;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorldPos = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-
-export const planetFragmentShader = /* glsl */ `
-  precision highp float;
-  uniform vec3 uSunDir;
-  uniform float uHover;
-  uniform float uTime;
-  varying vec3 vObjNormal;
-  varying vec3 vWorldNormal;
-  varying vec3 vWorldPos;
-  ${noise3d}
-  void main() {
-    vec3 n = normalize(vObjNormal);
-    float lat = n.y + 0.06 * fbm(n * 3.0 + vec3(uTime * 0.01, 0.0, 0.0));
-    float bands = sin(lat * 22.0) * 0.5 + 0.5;
-    // A dark body in the site's blue-grays, so the bright rim reads as the
-    // circle of the mark.
-    vec3 albedo = mix(vec3(0.13, 0.15, 0.19), vec3(0.22, 0.24, 0.29), bands);
-    albedo *= 0.85 + 0.3 * fbm(n * 7.0);
-
-    vec3 N = normalize(vWorldNormal);
-    float light = smoothstep(-0.1, 0.7, dot(N, uSunDir)) * 0.85 + 0.2;
-
-    vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float facing = max(dot(N, viewDir), 0.0);
-    float rim = pow(1.0 - facing, 2.4);
-    float edge = pow(1.0 - facing, 7.0);
-    vec3 cream = vec3(0.93, 0.93, 0.93);
-    vec3 gold = vec3(1.0, 0.83, 0.41);
-    vec3 rimColor = mix(cream, gold, uHover * 0.6);
-
-    vec3 color = albedo * light + rimColor * (rim * 0.5 + edge * 2.2) * (1.0 + uHover * 0.5);
-    gl_FragColor = vec4(color, 1.0);
-  }
-`;
-
 // --- Points (stars and the distant galaxy): round soft dots with an
 // optional twinkle. Additive, so they add light to whatever is behind.
 export const pointsVertexShader = /* glsl */ `

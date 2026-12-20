@@ -9,28 +9,25 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { MARK_SHAPES } from "./markShape";
 import {
   glowFragmentShader,
   glowVertexShader,
   nebulaFragmentShader,
   nebulaVertexShader,
-  planetFragmentShader,
-  planetVertexShader,
   pointsFragmentShader,
   pointsVertexShader,
 } from "./shaders";
 
-// Decorative space scene for the auth pages: a nebula sky, a ringed planet
-// shaped like the Stellar mark, a moon, a distant spiral galaxy, a sun and a
-// star field. Drag to turn the view (it eases back to the mark); click the
-// planet to make its ring flash.
+// Decorative space scene for the auth pages: a nebula sky, the Stellar mark
+// in 3D, a moon, a distant spiral galaxy, a sun and a star field. Drag to
+// turn the view (it eases back to face the mark); click the mark to make it
+// flash.
 
-const PLANET_RADIUS = 3.2;
-const RING_RADIUS = 4.3;
-const RING_TUBE = 0.3;
-// Roll (screen tilt) and tilt toward the camera of the ring plane.
-const RING_ROLL = 0.5;
-const RING_TILT = 0.115;
+const MARK_HEIGHT = 7.4;
+// A slight turn at rest shows the mark's depth; it still reads head-on.
+const MARK_REST_ROTATION = new THREE.Euler(-0.12, 0.38, 0);
 const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
 const CAMERA_DISTANCE = 23;
 
@@ -156,7 +153,7 @@ function Stars({ control, twinkle }: { control: MutableRefObject<Control>; twink
   return <points geometry={geometry} material={material} renderOrder={-1} frustumCulled={false} />;
 }
 
-// A two-armed spiral galaxy far behind the planet.
+// A two-armed spiral galaxy far behind the mark.
 function Galaxy({ control }: { control: MutableRefObject<Control> }) {
   const material = usePointsMaterial(0);
   const group = useRef<THREE.Group>(null);
@@ -220,54 +217,64 @@ function Sun() {
   );
 }
 
-function Planet({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
-  const spin = useRef<THREE.Mesh>(null);
+function buildMarkGeometry() {
+  const toPoints = (flat: number[]) => {
+    const points: THREE.Vector2[] = [];
+    for (let i = 0; i < flat.length; i += 2) points.push(new THREE.Vector2(flat[i], flat[i + 1]));
+    return points;
+  };
+  const shapes = MARK_SHAPES.map(({ outline, holes }) => {
+    const shape = new THREE.Shape(toPoints(outline));
+    shape.holes = holes.map((hole) => new THREE.Path(toPoints(hole)));
+    return shape;
+  });
+  // Same proportions as the chosen concept: a thin slab with a soft bevel.
+  const geometry = new THREE.ExtrudeGeometry(shapes, {
+    depth: 0.05,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.0095,
+    bevelSegments: 6,
+  });
+  geometry.center();
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// The Stellar mark as a 3D object: the official outline, extruded in the
+// site's off-white. Hover warms it; a click makes it flash.
+function StellarMark({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
   const canvas = useThree((state) => state.gl.domElement);
-  const planetMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: planetVertexShader,
-        fragmentShader: planetFragmentShader,
-        uniforms: {
-          uSunDir: { value: SUN_DIR.clone() },
-          uHover: { value: 0 },
-          uTime: { value: 0 },
-        },
-        // Drawn after the sky and without writing depth, so the ring shows
-        // on both sides of the planet, as in the Stellar mark.
-        transparent: true,
-        depthWrite: false,
-      }),
-    [],
-  );
-  const ringMaterial = useMemo(
+  const float = useRef<THREE.Group>(null);
+  const geometry = useMemo(() => buildMarkGeometry(), []);
+  const material = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#EEEEEE",
-        emissive: "#EEEEEE",
-        emissiveIntensity: 0.35,
-        metalness: 0.1,
-        roughness: 0.45,
-        transparent: true,
-        depthWrite: true,
+        roughness: 0.35,
+        metalness: 0.15,
+        envMapIntensity: 0.6,
+        emissive: "#FFD369",
+        emissiveIntensity: 0,
       }),
     [],
   );
   useEffect(
     () => () => {
-      planetMaterial.dispose();
-      ringMaterial.dispose();
+      geometry.dispose();
+      material.dispose();
     },
-    [planetMaterial, ringMaterial],
+    [geometry, material],
   );
 
   useFrame(() => {
     const c = control.current;
-    if (spin.current) spin.current.rotation.y = c.spin;
-    planetMaterial.uniforms.uHover.value = c.hover;
-    planetMaterial.uniforms.uTime.value = c.time;
-    ringMaterial.emissiveIntensity = 0.35 + c.pulse * 0.9 + c.hover * 0.15;
-    ringMaterial.emissive.setRGB(0.93, 0.93 - c.pulse * 0.1, 0.93 - c.pulse * 0.5);
+    material.emissiveIntensity = c.hover * 0.08 + c.pulse * 0.45;
+    if (float.current) {
+      // A slow drift so the mark feels weightless.
+      float.current.position.y = Math.sin(c.time * 0.6) * 0.12;
+      float.current.rotation.z = Math.sin(c.time * 0.4) * 0.015;
+    }
   });
 
   const setHover = (value: number) => {
@@ -276,33 +283,41 @@ function Planet({ control, animate }: { control: MutableRefObject<Control>; anim
     else delete canvas.dataset.hover;
   };
 
-  // From the resting camera the ring is seen almost edge-on and rises to the
-  // right, so planet and ring read as the Stellar mark: a circle crossed by
-  // two parallel bands (the near and far sides of the ring).
   return (
-    <group rotation={[0, 0, RING_ROLL]}>
-      <group rotation={[RING_TILT, 0, 0]}>
-        <mesh
-          ref={spin}
-          material={planetMaterial}
-          renderOrder={0}
-          onPointerOver={() => setHover(1)}
-          onPointerOut={() => setHover(0)}
-          onClick={() => {
-            // A click that ended a drag is not a click on the planet. With
-            // reduced motion the ring flash (an animation) is skipped.
-            if (!animate || control.current.dragDistance > 6) return;
-            control.current.pulse = 1;
-          }}
-        >
-          <sphereGeometry args={[PLANET_RADIUS, 96, 64]} />
-        </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} material={ringMaterial} renderOrder={1}>
-          <torusGeometry args={[RING_RADIUS, RING_TUBE, 32, 200]} />
-        </mesh>
-      </group>
+    <group ref={float}>
+      <mesh
+        geometry={geometry}
+        material={material}
+        scale={MARK_HEIGHT}
+        rotation={MARK_REST_ROTATION}
+        onPointerOver={() => setHover(1)}
+        onPointerOut={() => setHover(0)}
+        onClick={() => {
+          // A click that ended a drag is not a click on the mark. With
+          // reduced motion the flash (an animation) is skipped.
+          if (!animate || control.current.dragDistance > 6) return;
+          control.current.pulse = 1;
+        }}
+      />
     </group>
   );
+}
+
+function Environment() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const env = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = env;
+    return () => {
+      scene.environment = null;
+      room.dispose();
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
 }
 
 function Moon({ control }: { control: MutableRefObject<Control> }) {
@@ -316,12 +331,12 @@ function Moon({ control }: { control: MutableRefObject<Control> }) {
   return (
     <mesh ref={moon}>
       <sphereGeometry args={[0.62, 48, 32]} />
-      <meshStandardMaterial color="#9a9ca3" roughness={0.95} metalness={0} />
+      <meshStandardMaterial color="#5f6168" roughness={0.95} metalness={0} envMapIntensity={0.05} />
     </mesh>
   );
 }
 
-// Turns the camera around the planet: a slow drift, mouse parallax, and
+// Turns the camera around the mark: mouse parallax, and
 // drag with inertia. Drag listens on the canvas; the page still scrolls
 // vertically on touch (touch-action: pan-y in CSS).
 function CameraRig({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
@@ -398,8 +413,8 @@ function CameraRig({ control, animate }: { control: MutableRefObject<Control>; a
         c.pitch = THREE.MathUtils.clamp(c.pitch + c.pitchVelocity * delta, -0.55, 0.75);
         c.yawVelocity = THREE.MathUtils.damp(c.yawVelocity, 0, 2.2, delta);
         c.pitchVelocity = THREE.MathUtils.damp(c.pitchVelocity, 0, 2.2, delta);
-        // Ease back to the resting view, where the planet reads as the
-        // Stellar mark. Yaw returns to the nearest full turn.
+        // Ease back to the resting view, facing the mark. Yaw returns to
+        // the nearest full turn.
         const home = Math.round(c.yaw / (Math.PI * 2)) * Math.PI * 2;
         c.yaw = THREE.MathUtils.damp(c.yaw, home, 0.6, delta);
         c.pitch = THREE.MathUtils.damp(c.pitch, 0, 0.6, delta);
@@ -512,9 +527,12 @@ export default function CosmosScene() {
         <Stars control={control} twinkle={animate} />
         <Galaxy control={control} />
         <Sun />
-        <ambientLight intensity={0.06} />
-        <directionalLight position={SUN_DIR.clone().multiplyScalar(50)} intensity={2.4} color="#FFF1D6" />
-        <Planet control={control} animate={animate} />
+        <Environment />
+        <ambientLight intensity={0.15} />
+        <directionalLight position={SUN_DIR.clone().multiplyScalar(50)} intensity={2.2} color="#FFF1D6" />
+        {/* Warm rim light from behind, as in the chosen concept. */}
+        <directionalLight position={[8, -3, -6]} intensity={1.4} color="#FFD369" />
+        <StellarMark control={control} animate={animate} />
         <Moon control={control} />
       </Canvas>
     </div>
