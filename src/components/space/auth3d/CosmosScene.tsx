@@ -220,7 +220,7 @@ function Sun() {
   );
 }
 
-function Planet({ control }: { control: MutableRefObject<Control> }) {
+function Planet({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
   const spin = useRef<THREE.Mesh>(null);
   const canvas = useThree((state) => state.gl.domElement);
   const planetMaterial = useMemo(
@@ -286,8 +286,9 @@ function Planet({ control }: { control: MutableRefObject<Control> }) {
         onPointerOver={() => setHover(1)}
         onPointerOut={() => setHover(0)}
         onClick={() => {
-          // A click that ended a drag is not a click on the planet.
-          if (control.current.dragDistance > 6) return;
+          // A click that ended a drag is not a click on the planet. With
+          // reduced motion the ring wave (an animation) is skipped.
+          if (!animate || control.current.dragDistance > 6) return;
           control.current.pulse = 1;
           control.current.yawVelocity += 0.9;
         }}
@@ -507,7 +508,7 @@ export default function CosmosScene() {
         <Sun />
         <ambientLight intensity={0.06} />
         <directionalLight position={SUN_DIR.clone().multiplyScalar(50)} intensity={2.4} color="#FFF1D6" />
-        <Planet control={control} />
+        <Planet control={control} animate={animate} />
         <Moon control={control} />
       </Canvas>
     </div>
