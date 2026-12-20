@@ -43,6 +43,8 @@
 **Deliverables:** One upvote per user per project with reliable counts and ranking.
 
 ## 7. Community Interaction
+**Status:** Implemented. Migration `supabase/migrations/20261220160000_create_comments.sql` adds `public.project_comments` tied to `projects` and `profiles` with length/control-char checks, RLS, and column-level grants. `src/lib/comments/` and `src/components/comments/` provide cached public discussions, plain-text sanitized Server Actions (`createComment`, `deleteComment`), builder profile links (`/u/<username>`), and Maker badges on `/projects/<slug>`.
+
 **Tasks:** Add project comments tied to authenticated profiles; implement comment creation and display; add basic profile links and interaction affordances; validate and sanitize submitted content.
 
 **Deliverables:** Project discussions and builder identity links.

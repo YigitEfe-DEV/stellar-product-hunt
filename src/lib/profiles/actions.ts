@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { locales, toLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getCurrentUser } from "@/lib/auth/user";
@@ -70,5 +70,6 @@ export async function updateProfile(
     if (user.username && user.username !== data.username) revalidatePath(page(user.username));
     revalidatePath(page(data.username));
   }
+  updateTag("comments");
   return { values: input, success: m.saved };
 }

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -55,6 +56,7 @@ type ProjectShowcaseProps = {
   // Same-category projects for "More in {category}". The preview passes [].
   related: Project[];
   preview?: boolean;
+  discussion?: ReactNode;
   i18n: { lang: Locale; dict: Dictionary };
 };
 
@@ -81,7 +83,13 @@ function NewTabNote({ text }: { text: string }) {
   return <span className="visually-hidden">{text}</span>;
 }
 
-export function ProjectShowcase({ project, related, preview = false, i18n }: ProjectShowcaseProps) {
+export function ProjectShowcase({
+  project,
+  related,
+  preview = false,
+  discussion,
+  i18n,
+}: ProjectShowcaseProps) {
   const { lang, dict } = i18n;
   const copy = dict.showcase;
   const newTab = dict.common.newTab;
@@ -357,6 +365,8 @@ export function ProjectShowcase({ project, related, preview = false, i18n }: Pro
           </section>
         ) : null}
       </div>
+
+      {discussion}
 
       {related.length > 0 ? (
         <section className="showcase-related" aria-labelledby={`${idPrefix}-related`}>
