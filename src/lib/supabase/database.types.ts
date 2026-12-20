@@ -15,6 +15,8 @@ export type Database = {
           bio: string | null;
           website_url: string | null;
           github_url: string | null;
+          role: "member" | "admin";
+          is_ambassador: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -27,6 +29,8 @@ export type Database = {
           bio?: string | null;
           website_url?: string | null;
           github_url?: string | null;
+          role?: "member" | "admin";
+          is_ambassador?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -168,6 +172,49 @@ export type Database = {
           {
             foreignKeyName: "project_comments_author_id_fkey";
             columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ambassador_applications: {
+        Row: {
+          id: string;
+          user_id: string;
+          status: "pending" | "approved" | "rejected";
+          contribution_summary: string;
+          proof_url: string;
+          stellar_profile_url: string | null;
+          region: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          reviewer_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          contribution_summary: string;
+          proof_url: string;
+          stellar_profile_url?: string | null;
+          region?: string | null;
+        };
+        Update: {
+          status?: "approved" | "rejected";
+          reviewer_notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ambassador_applications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ambassador_applications_reviewed_by_fkey";
+            columns: ["reviewed_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];

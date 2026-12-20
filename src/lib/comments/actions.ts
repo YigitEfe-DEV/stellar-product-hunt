@@ -12,6 +12,14 @@ function isMissingTableError(code?: string) {
   return code === "PGRST205" || code === "42P01";
 }
 
+type InsertedProfile = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  is_ambassador?: boolean;
+};
+
 type InsertedCommentRow = {
   id: string;
   project_id: string;
@@ -19,20 +27,7 @@ type InsertedCommentRow = {
   body: string;
   created_at: string;
   updated_at: string;
-  profiles:
-    | {
-        id: string;
-        username: string;
-        display_name: string | null;
-        avatar_url: string | null;
-      }
-    | {
-        id: string;
-        username: string;
-        display_name: string | null;
-        avatar_url: string | null;
-      }[]
-    | null;
+  profiles: InsertedProfile | InsertedProfile[] | null;
 };
 
 export type CreateCommentResult =
@@ -88,7 +83,7 @@ export async function createComment(
     return { ok: false, reason: "not_found" };
   }
 
-  const { data: inserted, error: insertError } = await supabase
+  const fullInsert = await supabase
     .from("project_comments")
     .insert({
       project_id: projectId,
@@ -96,18 +91,36 @@ export async function createComment(
       body: checked.body,
     })
     .select(
-      "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url)",
+      "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url, is_ambassador)",
     )
     .single();
 
-  if (insertError || !inserted) {
+  let row: InsertedCommentRow | null = fullInsert.data as unknown as InsertedCommentRow | null;
+  let insertError = fullInsert.error;
+
+  if (insertError?.code === "42703") {
+    const basicInsert = await supabase
+      .from("project_comments")
+      .insert({
+        project_id: projectId,
+        author_id: user.id,
+        body: checked.body,
+      })
+      .select(
+        "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url)",
+      )
+      .single();
+    row = basicInsert.data as unknown as InsertedCommentRow | null;
+    insertError = basicInsert.error;
+  }
+
+  if (insertError || !row) {
     if (isMissingTableError(insertError?.code)) {
       return { ok: false, reason: "unconfigured" };
     }
     return { ok: false, reason: "failed" };
   }
 
-  const row = inserted as unknown as InsertedCommentRow;
   const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
   if (!profile) {
     return { ok: false, reason: "failed" };
@@ -129,6 +142,7 @@ export async function createComment(
         username: profile.username,
         displayName: profile.display_name,
         avatarUrl: profile.avatar_url,
+        isAmbassador: Boolean(profile.is_ambassador),
       },
     },
   };

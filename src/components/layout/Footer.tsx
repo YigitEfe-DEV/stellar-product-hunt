@@ -16,6 +16,7 @@ export async function Footer() {
         <nav className="footer-nav" aria-label={dict.footer.label}>
           <Link href={localizePath(lang, "/discover")}>{dict.footer.discover}</Link>
           <Link href={localizePath(lang, "/submit")}>{dict.footer.submit}</Link>
+          <Link href={localizePath(lang, "/ambassador")}>{dict.footer.ambassador}</Link>
           <Link href={localizePath(lang, "/signup")}>{dict.footer.createAccount}</Link>
         </nav>
         <div className="footer-note">

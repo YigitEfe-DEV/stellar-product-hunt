@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AmbassadorBadge } from "@/components/ambassador/AmbassadorBadge";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { ProfileForm } from "@/components/profiles/ProfileForm";
 import { localeAlternates, localizePath } from "@/i18n/config";
@@ -59,11 +60,17 @@ async function ProfileSettings() {
           lang={lang}
         />
         <p className="settings-handle">@{profile.username}</p>
+        {profile.is_ambassador ? (
+          <AmbassadorBadge label={dict.ambassador.badgeShort} size="sm" />
+        ) : null}
         <p className="settings-note">
           {profile.avatar_url ? copy.avatarFromGithub : copy.avatarInitials}
         </p>
         <Link href={localizePath(lang, `/u/${profile.username}`)} className="button-secondary">
           {copy.viewPublicProfile}
+        </Link>
+        <Link href={localizePath(lang, "/ambassador")} className="button-secondary">
+          {copy.ambassadorLink}
         </Link>
       </aside>
       <ProfileForm

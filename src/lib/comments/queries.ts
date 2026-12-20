@@ -9,6 +9,14 @@ function isMissingTableError(code?: string) {
   return code === "PGRST205" || code === "42P01";
 }
 
+type JoinedProfile = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  is_ambassador?: boolean;
+};
+
 type JoinedCommentRow = {
   id: string;
   project_id: string;
@@ -16,20 +24,7 @@ type JoinedCommentRow = {
   body: string;
   created_at: string;
   updated_at: string;
-  profiles:
-    | {
-        id: string;
-        username: string;
-        display_name: string | null;
-        avatar_url: string | null;
-      }
-    | {
-        id: string;
-        username: string;
-        display_name: string | null;
-        avatar_url: string | null;
-      }[]
-    | null;
+  profiles: JoinedProfile | JoinedProfile[] | null;
 };
 
 function mapComment(row: JoinedCommentRow): ProjectComment | null {
@@ -47,6 +42,7 @@ function mapComment(row: JoinedCommentRow): ProjectComment | null {
       username: profile.username,
       displayName: profile.display_name,
       avatarUrl: profile.avatar_url,
+      isAmbassador: Boolean(profile.is_ambassador),
     },
   };
 }
@@ -60,22 +56,38 @@ export async function listProjectComments(projectId: string): Promise<ProjectCom
   if (!isSupabaseConfigured()) return [];
 
   const supabase = createPublicClient();
-  const { data, error } = await supabase
+  const fullResult = await supabase
     .from("project_comments")
     .select(
-      "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url)",
+      "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url, is_ambassador)",
     )
     .eq("project_id", projectId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(100);
 
-  if (error) {
-    if (isMissingTableError(error.code)) return [];
-    throw new Error(`Could not load project comments: ${error.message}`);
+  let rows: JoinedCommentRow[] = (fullResult.data ?? []) as unknown as JoinedCommentRow[];
+  let queryError = fullResult.error;
+
+  // Fall back gracefully if the Phase 8 is_ambassador column isn't migrated yet.
+  if (queryError?.code === "42703") {
+    const basicResult = await supabase
+      .from("project_comments")
+      .select(
+        "id, project_id, author_id, body, created_at, updated_at, profiles!project_comments_author_id_fkey (id, username, display_name, avatar_url)",
+      )
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(100);
+    rows = (basicResult.data ?? []) as unknown as JoinedCommentRow[];
+    queryError = basicResult.error;
   }
 
-  return ((data ?? []) as unknown as JoinedCommentRow[])
-    .map(mapComment)
-    .filter((item): item is ProjectComment => item !== null);
+  if (queryError) {
+    if (isMissingTableError(queryError.code)) return [];
+    throw new Error(`Could not load project comments: ${queryError.message}`);
+  }
+
+  return rows.map(mapComment).filter((item): item is ProjectComment => item !== null);
 }
