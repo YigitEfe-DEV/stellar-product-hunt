@@ -5,7 +5,16 @@ import type { NextConfig } from "next";
 // upgrade-insecure-requests would break plain-HTTP local runs. headers() is
 // read at build time, so this follows the build environment.
 const httpsDeployment =
-  process.env.VERCEL === "1" || (process.env.SITE_URL ?? "").startsWith("https://");
+  process.env.NODE_ENV === "production" &&
+  (process.env.VERCEL === "1" || (process.env.SITE_URL ?? "").startsWith("https://"));
+
+const configuredSupabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+  : null;
+const supabaseHttpsOrigin = configuredSupabaseOrigin ?? "https://*.supabase.co";
+const supabaseWsOrigin = configuredSupabaseOrigin
+  ? supabaseHttpsOrigin.replace(/^https:/, "wss:").replace(/^http:/, "ws:")
+  : "wss://*.supabase.co";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -36,12 +45,12 @@ const nextConfig: NextConfig = {
           "base-uri 'self'",
           "object-src 'none'",
           "frame-ancestors 'none'",
-          "form-action 'self'",
-          "script-src 'self' 'unsafe-inline'",
+          `form-action 'self' ${supabaseHttpsOrigin} https://github.com`,
+          `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
-          "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+          `connect-src 'self' ${supabaseHttpsOrigin} ${supabaseWsOrigin}`,
           "worker-src 'self' blob:",
           ...(httpsDeployment ? ["upgrade-insecure-requests"] : []),
         ].join("; "),

@@ -5,6 +5,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { localeAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -12,17 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.auth.forgot.metaTitle,
     alternates: localeAlternates(lang, "/forgot-password"),
     robots: { index: false, follow: true },
-    openGraph: {
-      title: dict.auth.forgot.metaTitle,
-      description: dict.meta.description,
-      url: localeAlternates(lang, "/forgot-password").canonical,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: dict.auth.forgot.metaTitle,
-      description: dict.meta.description,
-    },
+    ...socialMetadata(lang, { title: dict.auth.forgot.metaTitle, description: dict.meta.description, path: "/forgot-password" }),
   };
 }
 

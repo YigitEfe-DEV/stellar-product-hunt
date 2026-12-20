@@ -27,6 +27,7 @@ const passthroughPrefixes = ["/auth/", "/_next/", "/api/"];
 // rewrites and redirects alike.
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/api/health") return NextResponse.next();
   const [, first = ""] = pathname.split("/");
 
   // /en/... -> unprefixed English URL.

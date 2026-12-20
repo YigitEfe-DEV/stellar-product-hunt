@@ -10,6 +10,7 @@ import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getProfileByUsername } from "@/lib/profiles/queries";
 import { productName } from "@/lib/brand";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata({
   params,
@@ -28,18 +29,12 @@ export async function generateMetadata({
     // Profiles stay out of search results until members can choose to be
     // listed; links on them are still followed.
     robots: { index: false, follow: true },
-    openGraph: {
-      type: "profile",
-      title: name,
-      description: profile.bio ?? undefined,
-      url: localeAlternates(lang, `/u/${profile.username}`).canonical,
-    },
-    twitter: {
-      card: "summary_large_image",
+    ...socialMetadata(lang, {
       title: `${name} (@${profile.username})`,
       description:
         profile.bio ?? format(dict.profile.descriptionFallback, { name, product: productName }),
-    },
+      path: `/u/${profile.username}`,
+    }),
   };
 }
 

@@ -6,6 +6,7 @@ import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { projects } from "@/lib/projects/repository";
 import { SubmissionForm } from "@/components/submit/SubmissionForm";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -14,17 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: dict.submit.metaDescription,
     alternates: localeAlternates(lang, "/submit"),
     robots: { index: false, follow: true },
-    openGraph: {
+    ...socialMetadata(lang, {
       title: dict.submit.metaTitle,
       description: dict.submit.metaDescription,
-      url: localeAlternates(lang, "/submit").canonical,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: dict.submit.metaTitle,
-      description: dict.submit.metaDescription,
-    },
+      path: "/submit",
+    }),
   };
 }
 

@@ -9,6 +9,7 @@ import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -16,17 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.settings.metaTitle,
     alternates: localeAlternates(lang, "/settings/profile"),
     robots: { index: false, follow: false },
-    openGraph: {
+    ...socialMetadata(lang, {
       title: dict.settings.metaTitle,
       description: dict.meta.description,
-      url: localeAlternates(lang, "/settings/profile").canonical,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: dict.settings.metaTitle,
-      description: dict.meta.description,
-    },
+      path: "/settings/profile",
+    }),
   };
 }
 

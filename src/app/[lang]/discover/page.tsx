@@ -9,6 +9,7 @@ import {
 import { localeAlternates } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { projects } from "@/lib/projects/repository";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -16,17 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.discover.metaTitle,
     description: dict.meta.description,
     alternates: localeAlternates(lang, "/discover"),
-    openGraph: {
+    ...socialMetadata(lang, {
       title: dict.discover.metaTitle,
       description: dict.meta.description,
-      url: localeAlternates(lang, "/discover").canonical,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: dict.discover.metaTitle,
-      description: dict.meta.description,
-    },
+      path: "/discover",
+    }),
   };
 }
 
