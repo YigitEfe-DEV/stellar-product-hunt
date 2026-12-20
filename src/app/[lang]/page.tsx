@@ -44,7 +44,9 @@ export default async function OrbitLanding() {
     <section className="orbit-landing" aria-labelledby="orbit-title">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <StarField count={140} seed={11} />
       <ShootingStars />
