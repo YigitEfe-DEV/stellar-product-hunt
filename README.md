@@ -27,6 +27,12 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - Supabase PostgreSQL, Auth, and Storage (`@supabase/ssr` clients ready; features planned)
 - Supabase Auth: email/password and GitHub OAuth
 
+## Launch
+
+- [Environment checklist](docs/launch/env-checklist.md)
+- [Runbook](docs/launch/runbook.md)
+- [Policy gaps](docs/launch/policy-gaps.md)
+
 ## Getting started
 
 Requirements: Node.js 20.9+ and npm.
