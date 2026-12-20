@@ -7,7 +7,7 @@ import { getSupabaseEnv, isSupabaseConfigured } from "./env";
 // Pages only for signed-out visitors, and pages that need a session.
 // Locale-free paths: "/tr/login" is checked as "/login".
 const guestOnlyPaths = ["/login", "/signup", "/forgot-password"];
-const protectedPaths = ["/reset-password", "/settings"];
+const protectedPaths = ["/reset-password", "/settings", "/admin"];
 
 function matches(pathname: string, paths: string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));

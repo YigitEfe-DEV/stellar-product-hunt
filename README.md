@@ -135,6 +135,21 @@ Security is enforced in the database, not only in the UI:
 - **Internal functions:** the helper functions live in the non-exposed `private` schema with `EXECUTE` revoked from API roles. The exception is the pure reserved-name check, which the username constraint needs.
 - **Not indexed:** profile pages are `noindex` until members can choose whether to be listed.
 
+## Ambassador verification & admin dashboard
+
+| Route | Purpose |
+| --- | --- |
+| `/ambassador` | Manual Stellar Ambassador application form and applicant review status |
+| `/admin` | Restricted administrator dashboard (`profiles.role = 'admin'`) for reviewing ambassador applications, featuring/deleting projects, moderating comments, and managing ambassador badges |
+
+Promote the first administrator directly in the Supabase **SQL Editor** (neither `profiles.role` nor `profiles.is_ambassador` is writable through the public API):
+
+```sql
+update public.profiles
+set role = 'admin'
+where username = '<your-username>';
+```
+
 ## Brand palette
 
 | Token | Hex |

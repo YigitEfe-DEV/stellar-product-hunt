@@ -36,6 +36,11 @@ export async function HeaderAuth({ variant }: { variant: "desktop" | "mobile" })
         <UserAvatar user={user} lang={lang} />
         <span>{user.name ?? (user.username ? `@${user.username}` : user.email)}</span>
       </Link>
+      {user.role === "admin" ? (
+        <Link href={localizePath(lang, "/admin")} className="text-button">
+          {dict.nav.adminDashboard}
+        </Link>
+      ) : null}
       <form action={signOut}>
         <input type="hidden" name="lang" value={lang} />
         <button type="submit" className="text-button">

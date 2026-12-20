@@ -57,6 +57,8 @@
 **Deliverables:** Separate manual ambassador review workflow and verified profile badge.
 
 ## 9. Admin Dashboard
+**Status:** Implemented. Migration `supabase/migrations/20261220180000_admin_moderation.sql` adds administrator RLS delete policies on `projects`, `project_comments`, and `storage.objects` (`project-media`) plus admin-guarded RPCs (`admin_set_project_featured`, `admin_set_ambassador_status`) while keeping privileged columns withheld from direct table `UPDATE` grants. Restricted `/admin` route (`src/app/[lang]/admin/page.tsx`) verifies `profiles.role = 'admin'` on the server and provides tabbed moderation queues for ambassador applications (approve/reject with audit trail and reviewer notes), project featuring/deletion, comment moderation, and member ambassador badge management.
+
 **Tasks:** Define administrator authorization; build user and project moderation views; support comment moderation; review, approve, or reject ambassador applications with audit-friendly status updates.
 
 **Deliverables:** Restricted admin tools for user, project, comment, and ambassador application management.

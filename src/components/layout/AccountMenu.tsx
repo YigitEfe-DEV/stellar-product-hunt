@@ -62,6 +62,11 @@ export function AccountMenu({ user }: { user: SessionUser }) {
           <Link href={localizePath(lang, "/settings/profile")} className="account-item">
             {dict.nav.editProfile}
           </Link>
+          {user.role === "admin" ? (
+            <Link href={localizePath(lang, "/admin")} className="account-item">
+              {dict.nav.adminDashboard}
+            </Link>
+          ) : null}
           <form action={signOut}>
             <input type="hidden" name="lang" value={lang} />
             <button type="submit" className="account-item">
