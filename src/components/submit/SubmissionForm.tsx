@@ -66,6 +66,9 @@ export function SubmissionForm({ existingSlugs }: Props) {
     [manualSlug, setManualSlug] = useState(false),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [touched, setTouched] = useState<Record<string, boolean>>({}),
+    // The error summary appears after a preview attempt; until then each
+    // field shows its own error when the reader leaves it.
+    [attempted, setAttempted] = useState(false),
     [tags, setTags] = useState(""),
     [logo, setLogo] = useState<Upload>(null),
     [cover, setCover] = useState<Upload>(null),
@@ -151,6 +154,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = validate(values);
+    setAttempted(true);
     setErrors(next as Record<string, string>);
     setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
     if (Object.values(next).some(Boolean)) {
@@ -223,6 +227,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 setValues(blank);
                 setErrors({});
                 setTouched({});
+                setAttempted(false);
                 setTags("");
                 setManualSlug(false);
                 setPreview(null);
@@ -241,7 +246,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
           <b>{copy.previewModeTitle}</b>
           {copy.previewModeBody}
         </div>
-        {Object.values(errors).some(Boolean) && Object.values(touched).some(Boolean) ? (
+        {attempted && Object.values(errors).some(Boolean) ? (
           <div className="form-error submit-summary" role="alert" ref={firstInvalid} tabIndex={-1}>
             <b>{copy.summaryTitle}</b>
             <ul>
