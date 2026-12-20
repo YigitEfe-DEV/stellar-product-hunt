@@ -1,0 +1,373 @@
+/* Project showcase: detail page and Discover rows. Uses tokens from globals.css.
+   Selectors are scoped under .showcase so the same markup looks identical on
+   /projects/[slug] and inside the submission preview (where page-level h2
+   rules from other stylesheets would otherwise apply). */
+
+/* --------------------------------------------------------------------------
+   Project mark with a logo image (overrides .project-mark in globals.css:
+   the image fills the tile instead of the serif initials).
+   -------------------------------------------------------------------------- */
+.project-mark-image {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border-color: var(--border);
+}
+.project-mark-image img {
+  object-fit: contain;
+}
+.showcase .project-mark-lg {
+  width: 88px;
+  height: 88px;
+  font-size: 40px;
+}
+
+/* --------------------------------------------------------------------------
+   Discover rows: overflow count after the first few tags.
+   -------------------------------------------------------------------------- */
+.tag-more {
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Page shell
+   -------------------------------------------------------------------------- */
+.showcase-page {
+  padding-bottom: 96px;
+}
+
+/* --------------------------------------------------------------------------
+   Header: identity on the left, primary actions on the right
+   -------------------------------------------------------------------------- */
+.showcase .showcase-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: start;
+  padding: 28px 0 40px;
+}
+.showcase .showcase-identity {
+  min-width: 0;
+}
+.showcase .showcase-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.showcase-summary {
+  margin-top: 12px;
+  max-width: 58ch;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+.showcase-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.showcase-facts .status {
+  font-size: var(--text-sm);
+}
+.showcase-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+.showcase-upvote-note {
+  max-width: 16ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------------------
+   Cover: 16:9 frame reserves its space before the image loads.
+   -------------------------------------------------------------------------- */
+.showcase-cover {
+  margin: 0 0 8px;
+}
+.showcase-cover-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.showcase-cover-frame img {
+  object-fit: cover;
+}
+.showcase-cover figcaption {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* --------------------------------------------------------------------------
+   Body: story column and a details rail
+   -------------------------------------------------------------------------- */
+.showcase-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 72px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.showcase-section {
+  padding: 36px 0 8px;
+}
+.showcase-section + .showcase-section {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.showcase .showcase-section .showcase-heading {
+  margin: 0 0 18px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.15;
+  color: var(--text);
+}
+.showcase-prose {
+  display: grid;
+  gap: 18px;
+  max-width: 66ch;
+  font-size: var(--text-lg);
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.showcase .notice {
+  max-width: 66ch;
+}
+.showcase-empty {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* Stellar technologies: name and what it is, one per line */
+.showcase-tech {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.showcase-tech li {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.showcase-tech-name {
+  font-weight: 600;
+}
+.showcase-tech-description {
+  color: var(--text-muted);
+}
+.showcase-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.showcase-tags li {
+  padding: 4px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+/* --------------------------------------------------------------------------
+   Details rail: links, team, facts. Plain rules, no boxes.
+   -------------------------------------------------------------------------- */
+.showcase-aside {
+  padding-top: 36px;
+}
+.showcase-aside-section + .showcase-aside-section {
+  margin-top: 36px;
+}
+.showcase .showcase-aside .showcase-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.showcase-links,
+.showcase-team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.showcase-links li,
+.showcase-team li {
+  border-bottom: 1px solid var(--border);
+}
+.showcase-links a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--control-height);
+  padding: 8px 0;
+  font-size: var(--text-sm);
+}
+.showcase-link-label {
+  font-weight: 600;
+}
+.showcase-link-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  text-align: right;
+}
+.showcase-links a svg {
+  color: var(--text-muted);
+}
+.showcase-links a:hover .showcase-link-label,
+.showcase-links a:hover svg {
+  color: var(--accent);
+}
+.showcase-team li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  font-size: var(--text-sm);
+}
+.showcase-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.showcase-member a,
+.showcase-member > span:first-child {
+  font-weight: 600;
+}
+.showcase-member a,
+.showcase-member-url {
+  text-decoration: underline;
+  text-decoration-color: var(--border-control);
+  text-underline-offset: 3px;
+}
+.showcase-member a:hover,
+.showcase-member-url:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.showcase-member-role {
+  color: var(--text-muted);
+}
+.showcase-member-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 24px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.showcase-details {
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+.showcase-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+.showcase-details dt {
+  color: var(--text-muted);
+}
+.showcase-details dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (min-width: 1600px) {
+  .showcase-body {
+    gap: 96px;
+  }
+}
+
+@media (max-width: 960px) {
+  .showcase .showcase-header {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .showcase-actions {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+  .showcase-body {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .showcase-aside {
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 760px) {
+  .showcase .showcase-header {
+    gap: 16px 18px;
+    padding: 20px 0 28px;
+  }
+  .showcase .project-mark-lg {
+    width: 64px;
+    height: 64px;
+    font-size: 28px;
+  }
+  .showcase .showcase-title {
+    font-size: 36px;
+  }
+  .showcase-summary {
+    font-size: var(--text-md);
+  }
+  .showcase-actions {
+    flex-wrap: wrap;
+  }
+  .showcase-actions .button {
+    flex: 1;
+  }
+  .showcase .showcase-section .showcase-heading {
+    font-size: 26px;
+  }
+  .showcase-prose {
+    font-size: var(--text-md);
+  }
+  .showcase-tech li {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .showcase .showcase-header {
+    grid-template-columns: 1fr;
+  }
+}

@@ -22,6 +22,8 @@
 **Deliverables:** Editable developer profiles with stored avatars and shareable profile pages.
 
 ## 4. Project Showcase
+**Status:** Frontend complete; persistence pending. The project data model (`src/lib/projects/types.ts`), catalog, repository interface and seed data are in place. `/submit` validates a full listing and renders a local preview with image previews; nothing is uploaded or saved. `/projects/<slug>` is the editorial showcase used by both seed listings and the preview. Still to do: the `projects` table, ownership rules and RLS, image storage, a Supabase-backed `ProjectRepository`, and publishing/editing.
+
 **Tasks:** Define project schema and ownership rules; implement project submission and editing forms; support cover image upload and description, category, GitHub, and demo URL fields; add project detail pages.
 
 **Deliverables:** Owner-managed project listings and detailed project pages with media and outbound links.

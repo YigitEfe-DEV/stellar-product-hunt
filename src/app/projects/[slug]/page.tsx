@@ -1,111 +1,75 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { UpvoteButton } from "@/components/projects/UpvoteButton";
+import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { Icon } from "@/components/ui/Icon";
-import { ProjectMark } from "@/components/ui/ProjectMark";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { getProjectBySlug, seedProjects } from "@/lib/sample-projects";
+import { projects } from "@/lib/projects/repository";
 
-export function generateStaticParams() {
-  return seedProjects.map((project) => ({ slug: project.slug }));
+// Cache Components needs at least one param to validate the route at build
+// time. With an empty catalogue, the placeholder resolves to notFound().
+const PLACEHOLDER_SLUG = "__placeholder__";
+
+export async function generateStaticParams() {
+  const slugs = await projects.listSlugs();
+  if (slugs.length === 0) return [{ slug: PLACEHOLDER_SLUG }];
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await projects.getProjectBySlug(slug);
   if (!project) return {};
+
+  const url = `/projects/${project.slug}`;
+  const images = project.cover
+    ? [
+        {
+          url: project.cover.src,
+          width: project.cover.width,
+          height: project.cover.height,
+          alt: project.cover.alt,
+        },
+      ]
+    : undefined;
 
   return {
     title: project.name,
-    description: project.description,
-    alternates: { canonical: `/projects/${project.slug}` },
-    // Seed listings are short; index project pages once teams submit full listings.
-    robots: { index: false, follow: true },
-    openGraph: { title: project.name, description: project.description, type: "website" },
+    description: project.shortDescription,
+    alternates: { canonical: url },
+    // Seed listings are short (thin content); index a project page once its
+    // team submits the full listing.
+    robots: project.source === "seed" ? { index: false, follow: true } : undefined,
+    openGraph: {
+      title: project.name,
+      description: project.shortDescription,
+      type: "website",
+      url,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.name,
+      description: project.shortDescription,
+      images,
+    },
   };
-}
-
-function hostname(url: string) {
-  return new URL(url).hostname.replace(/^www\./, "");
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await projects.getProjectBySlug(slug);
   if (!project) notFound();
 
   return (
-    <article className="project-page container">
+    <article className="project-page showcase-page container">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link href="/#discover">
           <Icon name="arrowLeft" size={14} /> All projects
         </Link>
       </nav>
-
-      <header className="project-header">
-        <ProjectMark name={project.name} size="lg" />
-        <div className="project-header-text">
-          <p className="eyebrow">{project.category}</p>
-          <h1>{project.name}</h1>
-          <p className="lede">{project.description}</p>
-          <div className="project-meta">
-            {project.stage ? <StatusBadge stage={project.stage} /> : null}
-            {project.tags.map((tag) => (
-              <span key={tag} className="tag">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="project-header-actions">
-          {project.website ? (
-            <a className="button" href={project.website} target="_blank" rel="noopener noreferrer">
-              Visit website <Icon name="external" />
-            </a>
-          ) : null}
-          <UpvoteButton slug={project.slug} name={project.name} size="lg" />
-        </div>
-      </header>
-
-      <div className="project-body">
-        <section className="project-section" aria-labelledby="about-title">
-          <h2 id="about-title">About this listing</h2>
-          <p className="notice">
-            <b>Seed listing.</b> We added this project from public information. The full
-            write-up, screenshots and builder profiles appear once the team claims or submits
-            the listing.
-          </p>
-        </section>
-
-        <aside className="project-details" aria-labelledby="details-title">
-          <h2 id="details-title">Details</h2>
-          <dl>
-            <div>
-              <dt>Category</dt>
-              <dd>{project.category}</dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>{project.stage ?? "Not provided"}</dd>
-            </div>
-            <div>
-              <dt>Website</dt>
-              <dd>
-                {project.website ? (
-                  <a href={project.website} target="_blank" rel="noopener noreferrer">
-                    {hostname(project.website)}
-                  </a>
-                ) : (
-                  "Not provided"
-                )}
-              </dd>
-            </div>
-          </dl>
-        </aside>
-      </div>
+      <ProjectShowcase project={project} />
     </article>
   );
 }

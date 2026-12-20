@@ -1,13 +1,10 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/ui/Icon";
+import { productName } from "@/lib/brand";
 
 export function BrandLink() {
   return (
-    <Link className="brand" href="/" aria-label="Stellar / Hunt home">
-      <BrandMark />
-      <span>
-        stellar<span className="brand-light">/hunt</span>
-      </span>
+    <Link className="brand" href="/" aria-label={`${productName} home`}>
+      stellar<span className="brand-light">/hunt</span>
     </Link>
   );
 }

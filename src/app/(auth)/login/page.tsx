@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { productName } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <AuthShell
-      title="Log in to Stellar / Hunt"
+      title={`Log in to ${productName}`}
       intro="Pick up where you left off: discover projects and connect with builders."
       footer={
         <>

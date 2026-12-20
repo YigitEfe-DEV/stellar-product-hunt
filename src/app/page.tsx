@@ -6,6 +6,7 @@ import {
   ProjectDiscovery,
   ProjectDiscoveryFallback,
 } from "@/components/projects/ProjectDiscovery";
+import { projects } from "@/lib/projects/repository";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,7 +21,9 @@ const websiteJsonLd = {
   url: siteConfig.url,
 };
 
-export default function Home() {
+export default async function Home() {
+  const allProjects = await projects.listProjects();
+
   return (
     <>
       <script
@@ -38,8 +41,8 @@ export default function Home() {
             until account voting launches.
           </p>
         </div>
-        <Suspense fallback={<ProjectDiscoveryFallback />}>
-          <ProjectDiscovery />
+        <Suspense fallback={<ProjectDiscoveryFallback projects={allProjects} />}>
+          <ProjectDiscovery projects={allProjects} />
         </Suspense>
         <SubmitProjectCta />
       </section>

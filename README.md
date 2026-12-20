@@ -11,7 +11,8 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - Discover Stellar ecosystem projects by category and popularity
 - Search the project directory and switch between trending and newest
 - Ranked project list with category filters, search and sort kept in the URL
-- Project pages at `/projects/<slug>` and a submission guide at `/submit` (submission opens in Phase 4)
+- Editorial project pages at `/projects/<slug>` (logo, cover, story, status, Stellar technologies, links, team)
+- A submission form at `/submit` with validation, slug suggestion and image previews. It renders a local preview only: nothing is saved until projects move to Supabase
 - Upvotes (kept in the browser session until account voting, Phase 6)
 - Builder profiles at `/u/<username>` with an edit page
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
@@ -133,6 +134,12 @@ Security is enforced in the database, not only in the UI:
 | Accent | `#FFD369` |
 | Light | `#EEEEEE` |
 
+## Stellar brand
+
+The official Stellar logo (`public/brand/stellar-logo-white.png`, from the Stellar press kit) is used unaltered in a small "Built on Stellar" link, kept apart from and smaller than the product wordmark, following the [Stellar brand policy](https://stellar.org/brand-policy). The footer carries the disclaimer: "This is an independent project, not affiliated with, sponsored or endorsed by the Stellar Development Foundation." "Stellar" describes the ecosystem only. The working name "Stellar / Hunt" is temporary: using "Stellar" in a product name needs written permission from the Stellar Development Foundation, so the product will move to a neutral name (working direction: "Orbit"). The name is set in `src/lib/brand.ts`; the wordmark in `BrandLink` and the Open Graph image are updated by hand.
+
+Seed project logos and covers come from each project's official website; sources are listed in `public/projects/SOURCES.md`.
+
 ## Project structure
 
 ```text
@@ -140,7 +147,7 @@ src/
   app/                  Routes, root layout and global styles (palette tokens)
     (auth)/             /login, /signup, /forgot-password, /reset-password
     projects/[slug]/    Project detail page
-    submit/             Submission guide (form arrives in Phase 4)
+    submit/             Submission form (local preview until Supabase storage)
     u/[username]/       Public profile
     settings/profile/   Profile editing
     auth/callback/      OAuth and email link handler
@@ -149,12 +156,14 @@ src/
     layout/             Header, Footer, MobileMenu, AccountMenu, HeaderAuth
     auth/               Auth page shell, forms and submit button
     home/               Homepage sections: Hero, SubmitProjectCta
-    projects/           ProjectDiscovery, ProjectFilters, ProjectList, ProjectCard, UpvoteButton
+    projects/           ProjectDiscovery, ProjectFilters, ProjectList, ProjectCard, ProjectShowcase, UpvoteButton
     ui/                 Icon, StatusBadge, ProjectMark
+    brand/              "Built on Stellar" lockup and the independence disclaimer
+    submit/             Submission form and preview
   lib/
-    types.ts            Shared domain types
-    utils.ts            Project filtering and sorting
-    sample-projects.ts  Seed listings until projects live in Supabase
+    projects/           Project types, catalog (categories, statuses, Stellar technologies),
+                        seed listings, repository interface, discovery filters, slug, validation
+    utils.ts            Small helpers
     votes.ts            Session upvote store shared by every upvote button
     site.ts             Site name, description and canonical URL
     auth/               Server Actions, current user, error messages, redirect checks
