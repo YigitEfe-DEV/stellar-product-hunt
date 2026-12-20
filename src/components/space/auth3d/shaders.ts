@@ -38,7 +38,9 @@ export const nebulaVertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    // Just in front of the far plane: anything solid (the moon) stays in
+    // front of it, and rounding cannot push it past the cleared depth.
+    gl_Position = vec4(position.xy, 0.9999, 1.0);
   }
 `;
 
@@ -71,7 +73,7 @@ export const nebulaFragmentShader = /* glsl */ `
 
     vec3 color = deep * density * 0.9
       + haze * density * density * 0.5
-      + mix(ember, gold, smoothstep(0.4, 0.68, q.x)) * glow * 1.3;
+      + mix(ember, gold, smoothstep(0.4, 0.68, q.x)) * glow * 0.75;
     color *= 1.0 - lanes * 0.55;
 
     float alpha = clamp(max(color.r, max(color.g, color.b)) * 1.15, 0.0, 1.0);
@@ -79,8 +81,8 @@ export const nebulaFragmentShader = /* glsl */ `
   }
 `;
 
-// --- Ringed planet: latitude bands with turbulence, lit by the distant sun,
-// with a thin warm rim. uHover brightens the rim.
+// --- Planet: a dark banded body with a bright rim, lit by the distant sun.
+// uHover warms and brightens the rim.
 export const planetVertexShader = /* glsl */ `
   varying vec3 vObjNormal;
   varying vec3 vWorldNormal;
@@ -105,83 +107,26 @@ export const planetFragmentShader = /* glsl */ `
   ${noise3d}
   void main() {
     vec3 n = normalize(vObjNormal);
-    float lat = n.y + 0.08 * fbm(n * 3.0 + vec3(uTime * 0.01, 0.0, 0.0));
-    float bands = sin(lat * 26.0) * 0.5 + 0.5;
-    float fine = sin(lat * 71.0 + fbm(n * 6.0) * 4.0) * 0.5 + 0.5;
-
-    vec3 cream = vec3(0.93, 0.89, 0.80);
-    vec3 gold = vec3(1.0, 0.80, 0.42);
-    vec3 umber = vec3(0.55, 0.40, 0.28);
-    vec3 albedo = mix(umber, cream, bands);
-    albedo = mix(albedo, gold, fine * 0.35);
-    albedo *= 0.85 + 0.15 * fbm(n * 9.0);
+    float lat = n.y + 0.06 * fbm(n * 3.0 + vec3(uTime * 0.01, 0.0, 0.0));
+    float bands = sin(lat * 22.0) * 0.5 + 0.5;
+    // A dark body in the site's blue-grays, so the bright rim reads as the
+    // circle of the mark.
+    vec3 albedo = mix(vec3(0.13, 0.15, 0.19), vec3(0.22, 0.24, 0.29), bands);
+    albedo *= 0.85 + 0.3 * fbm(n * 7.0);
 
     vec3 N = normalize(vWorldNormal);
-    float diffuse = max(dot(N, uSunDir), 0.0);
-    // Soft terminator plus faint light bounced from the ring.
-    float light = smoothstep(-0.08, 0.6, dot(N, uSunDir)) * 0.9 + 0.06;
+    float light = smoothstep(-0.1, 0.7, dot(N, uSunDir)) * 0.85 + 0.2;
 
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float rim = pow(1.0 - max(dot(N, viewDir), 0.0), 3.0);
-    vec3 atmosphere = vec3(1.0, 0.83, 0.41) * rim * (0.25 + 0.75 * diffuse) * (0.55 + uHover * 1.1);
+    float facing = max(dot(N, viewDir), 0.0);
+    float rim = pow(1.0 - facing, 2.4);
+    float edge = pow(1.0 - facing, 7.0);
+    vec3 cream = vec3(0.93, 0.93, 0.93);
+    vec3 gold = vec3(1.0, 0.83, 0.41);
+    vec3 rimColor = mix(cream, gold, uHover * 0.6);
 
-    gl_FragColor = vec4(albedo * light + atmosphere, 1.0);
-  }
-`;
-
-// --- Planet ring: radial bands and gaps, darkened where the planet blocks
-// the sun. uPulse sends a bright wave outward after a click.
-export const ringVertexShader = /* glsl */ `
-  varying vec2 vLocal;
-  varying vec3 vWorldPos;
-  void main() {
-    vLocal = position.xy;
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorldPos = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }
-`;
-
-export const ringFragmentShader = /* glsl */ `
-  precision highp float;
-  uniform float uInner;
-  uniform float uOuter;
-  uniform vec3 uSunDir;
-  uniform vec3 uPlanetPos;
-  uniform float uPlanetRadius;
-  uniform float uPulse;
-  varying vec2 vLocal;
-  varying vec3 vWorldPos;
-  float hash1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
-  float noise1(float x) {
-    float i = floor(x);
-    float f = fract(x);
-    return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f));
-  }
-  void main() {
-    float r = length(vLocal);
-    float t = (r - uInner) / (uOuter - uInner);
-    if (t < 0.0 || t > 1.0) discard;
-
-    float bands = noise1(t * 46.0) * 0.6 + noise1(t * 140.0) * 0.4;
-    float gap = smoothstep(0.6, 0.64, t) * (1.0 - smoothstep(0.66, 0.7, t));
-    float alpha = (0.25 + 0.75 * bands) * (1.0 - gap * 0.92);
-    alpha *= smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.9, 1.0, t));
-
-    vec3 color = mix(vec3(0.62, 0.52, 0.40), vec3(0.98, 0.90, 0.72), bands);
-
-    // Planet shadow: does the ray from this point to the sun hit the planet?
-    vec3 toPlanet = uPlanetPos - vWorldPos;
-    float along = dot(toPlanet, uSunDir);
-    float miss = length(toPlanet - uSunDir * along);
-    float shadow = along > 0.0 ? smoothstep(uPlanetRadius * 0.92, uPlanetRadius * 1.04, miss) : 1.0;
-    color *= 0.18 + 0.82 * shadow;
-
-    float wave = uPulse > 0.0 ? exp(-pow((t - (1.0 - uPulse) * 1.2 + 0.1) * 14.0, 2.0)) * uPulse : 0.0;
-    color += vec3(1.0, 0.83, 0.41) * wave * 1.4;
-    alpha = clamp(alpha * 0.85 + wave * 0.6, 0.0, 1.0);
-
-    gl_FragColor = vec4(color * alpha, alpha);
+    vec3 color = albedo * light + rimColor * (rim * 0.5 + edge * 2.2) * (1.0 + uHover * 0.5);
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 

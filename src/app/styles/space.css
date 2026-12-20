@@ -654,6 +654,18 @@
   }
 }
 
+/* --- Auth pages: a few stars behind the whole page ---------------------- */
+.auth-page {
+  position: relative;
+  overflow: clip;
+}
+.auth-page > .auth-shell {
+  position: relative;
+}
+.auth-page-stars {
+  opacity: 0.55;
+}
+
 /* --- Auth pages: interactive space scene under the intro -------------------- */
 .auth-cosmos {
   position: relative;
