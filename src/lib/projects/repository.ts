@@ -11,9 +11,11 @@ export { knownProjectSlugs } from "./known-slugs";
 
 // Read access to projects. The app depends on this interface only. When
 // Supabase is configured, submitted projects from Postgres are merged ahead of
-// the seed listings (taking precedence if a slug ever overlaps). Without
-// Supabase, or before the projects migration is applied, the seed listings keep
-// the directory working cleanly.
+// the seed listings (taking precedence if a slug ever overlaps). Seed listings
+// also have ownerless "directory" rows in Postgres (directory_listings
+// migration): their content stays in seed.ts, and the row adds the id and vote
+// counts so they can be upvoted and discussed. Without Supabase, or before the
+// migrations are applied, the seed listings keep the directory working.
 export type ProjectRepository = {
   listProjects(): Promise<Project[]>;
   listSubmittedProjects(): Promise<Project[]>;
@@ -126,20 +128,43 @@ export const seedProjectRepository: ProjectRepository = {
   },
 };
 
+// A row without an owner is a directory row for a seed listing.
+function isDirectoryRow(project: Project) {
+  return !project.ownerId;
+}
+
+// Seed content with the directory row's id and vote counts.
+function withDirectoryRow(seed: Project, row: Project | undefined): Project {
+  if (!row) return seed;
+  return { ...seed, id: row.id, voteCount: row.voteCount, recentVoteCount: row.recentVoteCount };
+}
+
 export const supabaseProjectRepository: ProjectRepository = {
   async listProjects() {
-    const submitted = await fetchSubmittedProjects();
-    if (submitted.length === 0) return seedProjects;
+    const rows = await fetchSubmittedProjects();
+    if (rows.length === 0) return seedProjects;
+    const submitted = rows.filter((project) => !isDirectoryRow(project));
+    const directory = new Map(
+      rows.filter(isDirectoryRow).map((project) => [project.slug, project] as const),
+    );
     const taken = new Set(submitted.map((project) => project.slug));
-    return [...submitted, ...seedProjects.filter((project) => !taken.has(project.slug))];
+    return [
+      ...submitted,
+      ...seedProjects
+        .filter((project) => !taken.has(project.slug))
+        .map((project) => withDirectoryRow(project, directory.get(project.slug))),
+    ];
   },
   async listSubmittedProjects() {
-    return fetchSubmittedProjects();
+    const rows = await fetchSubmittedProjects();
+    return rows.filter((project) => !isDirectoryRow(project));
   },
   async getProjectBySlug(slug) {
-    const submitted = await fetchSubmittedProjectBySlug(slug);
-    if (submitted) return submitted;
-    return seedProjects.find((project) => project.slug === slug) ?? null;
+    const row = await fetchSubmittedProjectBySlug(slug);
+    if (row && !isDirectoryRow(row)) return row;
+    const seed = seedProjects.find((project) => project.slug === slug);
+    // A directory row whose seed listing was removed has no content to show.
+    return seed ? withDirectoryRow(seed, row ?? undefined) : null;
   },
   async listSlugs() {
     const all = await this.listProjects();

@@ -3,9 +3,10 @@ import { isCategoryId } from "./catalog";
 import { slugify } from "./slug";
 import type { DiscoveryParams, Project, ProjectCategoryId, SortOption } from "./types";
 
+// The directory opens as a leaderboard: most upvoted first.
 export const defaultDiscoveryParams: DiscoveryParams = {
   category: null,
-  sort: "trending",
+  sort: "top",
   search: "",
 };
 
@@ -21,7 +22,9 @@ export function parseDiscoveryParams(params: ParamReader): DiscoveryParams {
   const byLabel = rawCategory ? slugify(rawCategory) : null;
   const rawSort = params.get("sort");
   const sort: SortOption =
-    rawSort && validSorts.has(rawSort as SortOption) ? (rawSort as SortOption) : "trending";
+    rawSort && validSorts.has(rawSort as SortOption)
+      ? (rawSort as SortOption)
+      : defaultDiscoveryParams.sort;
   return {
     category: isCategoryId(rawCategory) ? rawCategory : isCategoryId(byLabel) ? byLabel : null,
     sort,
@@ -104,6 +107,26 @@ export function filterAndSortProjects(
     .filter((project) => !category || project.category === category)
     .filter((project) => matchesSearch(project, search, options))
     .sort(compare[sort]);
+}
+
+// Leaderboard position by total upvotes across the whole directory, so a
+// project keeps its rank while the list is filtered. Ties share a rank
+// (1, 2, 2, 4). Projects without upvotes are not ranked: a rank among zeros
+// would mean nothing.
+export function leaderboardRanks(projects: Project[], votesFor: (project: Project) => number) {
+  const ranks = new Map<string, number>();
+  const counted = projects
+    .map((project) => ({ slug: project.slug, votes: votesFor(project) }))
+    .filter((entry) => entry.votes > 0)
+    .sort((a, b) => b.votes - a.votes);
+  counted.forEach((entry, index) => {
+    const previous = counted[index - 1];
+    ranks.set(
+      entry.slug,
+      previous && previous.votes === entry.votes ? ranks.get(previous.slug)! : index + 1,
+    );
+  });
+  return ranks;
 }
 
 export function featuredProjects(projects: Project[], lang: Locale = "en") {

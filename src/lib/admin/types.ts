@@ -21,7 +21,8 @@ export type AdminProject = {
   isFeatured: boolean;
   voteCount: number;
   createdAt: string;
-  ownerId: string;
+  // Null for directory (seed) listings, which have no owner.
+  ownerId: string | null;
   ownerUsername: string | null;
   ownerDisplayName: string | null;
 };

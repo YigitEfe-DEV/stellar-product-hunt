@@ -9,21 +9,22 @@ export type VotableProject = {
   voteCount?: number;
 };
 
+// Every upvote is stored on the server against the visitor's account, so
+// voting always needs a signed-in user. Listings without a database id (seed
+// listings before the directory migration runs) cannot be voted on.
 export type ToggleOutcome =
-  | { ok: true; mode: "server" | "local"; voted: boolean }
-  | { ok: false; reason: "auth_required" | "pending" | "failed" };
+  | { ok: true; voted: boolean }
+  | { ok: false; reason: "auth_required" | "unavailable" | "pending" | "failed" };
 
 type VoteSnapshot = {
   hydrated: boolean;
   votingEnabled: boolean;
   isAuthenticated: boolean;
-  sessionVotedSlugs: string[];
   serverVotedIds: ReadonlySet<string>;
   countOverrides: ReadonlyMap<string, number>;
   pendingIds: ReadonlySet<string>;
 };
 
-const STORAGE_KEY = "sph:upvotes";
 const listeners = new Set<() => void>();
 const hydrationWaiters = new Set<() => void>();
 
@@ -31,13 +32,11 @@ const SERVER_SNAPSHOT: VoteSnapshot = {
   hydrated: false,
   votingEnabled: false,
   isAuthenticated: false,
-  sessionVotedSlugs: [],
   serverVotedIds: new Set<string>(),
   countOverrides: new Map<string, number>(),
   pendingIds: new Set<string>(),
 };
 
-let sessionLoaded = false;
 let snapshot: VoteSnapshot = SERVER_SNAPSHOT;
 
 function emit(next: VoteSnapshot) {
@@ -45,31 +44,7 @@ function emit(next: VoteSnapshot) {
   listeners.forEach((listener) => listener());
 }
 
-function loadSessionSlugs(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveSessionSlugs(slugs: string[]) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(slugs));
-  } catch {
-    // Private browsing or quota errors: keep in-memory state.
-  }
-}
-
 function getClientSnapshot(): VoteSnapshot {
-  if (!sessionLoaded) {
-    sessionLoaded = true;
-    const slugs = loadSessionSlugs();
-    if (slugs.length > 0) {
-      snapshot = { ...snapshot, sessionVotedSlugs: slugs };
-    }
-  }
   return snapshot;
 }
 
@@ -163,30 +138,16 @@ function rollbackVote(
 export function useUpvotes() {
   const state = useSyncExternalStore(subscribe, getClientSnapshot, () => SERVER_SNAPSHOT);
 
-  const usesServerVoting = useCallback(
-    (project: VotableProject) =>
-      Boolean(project.id) && (!state.hydrated || state.votingEnabled),
-    [state.hydrated, state.votingEnabled],
-  );
-
   const hasVoted = useCallback(
-    (project: VotableProject) => {
-      if (usesServerVoting(project) && project.id) {
-        return state.serverVotedIds.has(project.id);
-      }
-      return state.sessionVotedSlugs.includes(project.slug);
-    },
-    [usesServerVoting, state.serverVotedIds, state.sessionVotedSlugs],
+    (project: VotableProject) => (project.id ? state.serverVotedIds.has(project.id) : false),
+    [state.serverVotedIds],
   );
 
+  // Stored upvotes; listings without a database id have none.
   const votesFor = useCallback(
-    (project: VotableProject) => {
-      if (usesServerVoting(project) && project.id) {
-        return state.countOverrides.get(project.id) ?? project.voteCount ?? 0;
-      }
-      return state.sessionVotedSlugs.includes(project.slug) ? 1 : 0;
-    },
-    [usesServerVoting, state.countOverrides, state.sessionVotedSlugs],
+    (project: VotableProject) =>
+      project.id ? (state.countOverrides.get(project.id) ?? project.voteCount ?? 0) : 0,
+    [state.countOverrides],
   );
 
   const isPending = useCallback(
@@ -195,26 +156,21 @@ export function useUpvotes() {
   );
 
   const toggle = useCallback(async (project: VotableProject): Promise<ToggleOutcome> => {
-    // Wait briefly if a visitor clicks a submitted project before VoteHydrator streams in.
-    if (project.id && !getClientSnapshot().hydrated) {
+    // Wait briefly if a visitor clicks before VoteHydrator streams in.
+    if (!getClientSnapshot().hydrated) {
       await waitForHydration();
     }
 
     const current = getClientSnapshot();
 
-    // Seed listings (no database id) or unconfigured environments keep session-only toggles.
-    if (!project.id || (current.hydrated && !current.votingEnabled)) {
-      const exists = current.sessionVotedSlugs.includes(project.slug);
-      const nextSlugs = exists
-        ? current.sessionVotedSlugs.filter((slug) => slug !== project.slug)
-        : [...current.sessionVotedSlugs, project.slug];
-      saveSessionSlugs(nextSlugs);
-      emit({ ...current, sessionVotedSlugs: nextSlugs });
-      return { ok: true, mode: "local", voted: !exists };
+    // Signing in comes first: without an account (or without a database to
+    // sign in to) there is nowhere to store the vote.
+    if (current.hydrated && (!current.votingEnabled || !current.isAuthenticated)) {
+      return { ok: false, reason: "auth_required" };
     }
 
-    if (current.hydrated && !current.isAuthenticated) {
-      return { ok: false, reason: "auth_required" };
+    if (!project.id) {
+      return { ok: false, reason: "unavailable" };
     }
 
     const projectId = project.id;
@@ -266,7 +222,7 @@ export function useUpvotes() {
           countOverrides: reconciledCounts,
           pendingIds: clearedPending,
         });
-        return { ok: true, mode: "server", voted: result.voted };
+        return { ok: true, voted: result.voted };
       }
 
       rollbackVote(projectId, wasVoted, hadPrevOverride, prevCount, {
@@ -276,7 +232,10 @@ export function useUpvotes() {
 
       return {
         ok: false,
-        reason: result.reason === "auth_required" ? "auth_required" : "failed",
+        reason:
+          result.reason === "auth_required" || result.reason === "unconfigured"
+            ? "auth_required"
+            : "failed",
       };
     } catch {
       rollbackVote(projectId, wasVoted, hadPrevOverride, prevCount);
@@ -288,7 +247,6 @@ export function useUpvotes() {
     hydrated: state.hydrated,
     votingEnabled: state.votingEnabled,
     isAuthenticated: state.isAuthenticated,
-    usesServerVoting,
     hasVoted,
     votesFor,
     isPending,

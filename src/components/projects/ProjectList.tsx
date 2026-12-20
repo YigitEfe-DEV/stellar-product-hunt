@@ -6,10 +6,12 @@ import { ProjectCard } from "./ProjectCard";
 
 type ProjectListProps = {
   projects: Project[];
+  // Leaderboard positions by slug; projects without upvotes are absent.
+  ranks?: ReadonlyMap<string, number>;
   onClearFilters?: () => void;
 };
 
-export function ProjectList({ projects, onClearFilters }: ProjectListProps) {
+export function ProjectList({ projects, ranks, onClearFilters }: ProjectListProps) {
   const { dict } = useI18n();
   if (projects.length === 0) {
     return (
@@ -26,9 +28,13 @@ export function ProjectList({ projects, onClearFilters }: ProjectListProps) {
   }
 
   return (
-    <ol className="project-list" id="projects">
+    <ol className="project-list project-leaderboard" id="projects">
       {projects.map((project) => (
-        <ProjectCard key={project.slug} project={project} />
+        <ProjectCard
+          key={project.slug}
+          project={project}
+          rank={ranks ? (ranks.get(project.slug) ?? null) : undefined}
+        />
       ))}
     </ol>
   );

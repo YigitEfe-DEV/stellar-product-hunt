@@ -45,6 +45,8 @@ export async function ProjectCommentsSection({
   projectOwnerId,
   dict,
 }: ProjectCommentsSectionProps) {
+  // No database id: either no database is connected, or this seed listing's
+  // directory row has not been created yet (directory_listings migration).
   if (!projectId) {
     return (
       <section className="comments-section" id="comments" aria-labelledby="comments-heading">
@@ -53,7 +55,9 @@ export async function ProjectCommentsSection({
             {dict.comments.heading}
           </h2>
         </div>
-        <p className="comments-note">{dict.comments.seedNote}</p>
+        <p className="comments-note">
+          {isSupabaseConfigured() ? dict.comments.seedNote : dict.comments.unconfiguredNote}
+        </p>
       </section>
     );
   }

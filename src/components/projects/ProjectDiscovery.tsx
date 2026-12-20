@@ -7,6 +7,7 @@ import {
   defaultDiscoveryParams,
   discoveryQueryString,
   filterAndSortProjects,
+  leaderboardRanks,
   parseDiscoveryParams,
 } from "@/lib/projects/discovery";
 import { useI18n } from "@/i18n/client";
@@ -59,6 +60,7 @@ function DiscoveryView({ projects, nowMs, initialParams, syncToUrl }: DiscoveryV
     [projects, params, votesFor, search, nowMs],
   );
   const categoryCounts = useMemo(() => countByCategory(searchMatches), [searchMatches]);
+  const ranks = useMemo(() => leaderboardRanks(projects, votesFor), [projects, votesFor]);
 
   const announced = useMemo(
     () => filterAndSortProjects(projects, debouncedParams, votesFor, search, nowMs).length,
@@ -82,6 +84,7 @@ function DiscoveryView({ projects, nowMs, initialParams, syncToUrl }: DiscoveryV
       </p>
       <ProjectList
         projects={visible}
+        ranks={ranks}
         onClearFilters={() => setParams(defaultDiscoveryParams)}
       />
     </>

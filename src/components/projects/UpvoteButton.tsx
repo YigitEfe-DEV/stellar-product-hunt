@@ -28,23 +28,17 @@ export function UpvoteButton({
 }: UpvoteButtonProps) {
   const { lang, dict } = useI18n();
   const router = useRouter();
-  const { usesServerVoting, hasVoted, votesFor, isPending, toggle } = useUpvotes();
+  const { hasVoted, votesFor, isPending, toggle } = useUpvotes();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const target = { id: projectId, slug, voteCount: initialCount };
-  const showCount = usesServerVoting(target);
   const voted = hasVoted(target);
   const pending = isPending(projectId);
-  const count = showCount ? votesFor(target) : 0;
-  const formattedCount = showCount ? new Intl.NumberFormat(lang).format(count) : null;
+  // The leaderboard ranks by this number, so it is always shown (0 included).
+  const formattedCount = new Intl.NumberFormat(lang).format(votesFor(target));
 
   // Keep accessible name stable alongside aria-pressed (WCAG 2.5.3 Label in Name).
-  const ariaLabel = showCount
-    ? format(dict.discover.upvoteWithCount, {
-        name,
-        count: formattedCount ?? "0",
-      })
-    : format(dict.discover.upvote, { name });
+  const ariaLabel = format(dict.discover.upvoteWithCount, { name, count: formattedCount });
 
   async function handleClick() {
     if (pending) return;
@@ -58,13 +52,16 @@ export function UpvoteButton({
       router.push(`${localizePath(lang, "/login")}?next=${encodeURIComponent(nextPath)}`);
       return;
     }
+    if (!outcome.ok && outcome.reason === "unavailable") {
+      setErrorMessage(dict.discover.voteUnavailable);
+    }
     if (!outcome.ok && outcome.reason === "failed") {
       setErrorMessage(dict.discover.voteError);
     }
   }
 
   return (
-    <>
+    <span className="upvote-wrap">
       <button
         type="button"
         className={`upvote upvote-${size}${voted ? " is-voted" : ""}`}
@@ -80,17 +77,13 @@ export function UpvoteButton({
             {label}
           </span>
         ) : null}
-        {formattedCount !== null ? (
-          <span className="upvote-count" aria-hidden="true">
-            {formattedCount}
-          </span>
-        ) : null}
-      </button>
-      {errorMessage ? (
-        <span className="visually-hidden" role="status" aria-live="polite">
-          {errorMessage}
+        <span className="upvote-count" aria-hidden="true">
+          {formattedCount}
         </span>
-      ) : null}
-    </>
+      </button>
+      <span className="upvote-message" role="status" aria-live="polite">
+        {errorMessage}
+      </span>
+    </span>
   );
 }

@@ -245,7 +245,7 @@ export async function setProjectFeatured(input: {
 
   updateTag("projects");
   updateTag(`project:${existing.slug}`);
-  updateTag(`owner-projects:${existing.owner_id}`);
+  if (existing.owner_id) updateTag(`owner-projects:${existing.owner_id}`);
   revalidateAdminPaths(["", "/discover", `/projects/${existing.slug}`]);
 
   return {
@@ -319,17 +319,21 @@ export async function adminDeleteProject(input: {
     };
   }
 
-  const mediaPaths = [
-    extractOwnerStoragePath(existing.logo_url, existing.owner_id),
-    extractOwnerStoragePath(existing.cover_url, existing.owner_id),
-  ].filter((value): value is string => Boolean(value));
+  // Directory (seed) listings have no owner and no uploaded media.
+  const ownerId = existing.owner_id;
+  const mediaPaths = ownerId
+    ? [
+        extractOwnerStoragePath(existing.logo_url, ownerId),
+        extractOwnerStoragePath(existing.cover_url, ownerId),
+      ].filter((value): value is string => Boolean(value))
+    : [];
 
   await removeStoragePathsBestEffort(supabase, mediaPaths);
 
   const owner = unwrapSingle(existing.owner);
   updateTag("projects");
   updateTag(`project:${existing.slug}`);
-  updateTag(`owner-projects:${existing.owner_id}`);
+  if (ownerId) updateTag(`owner-projects:${ownerId}`);
   updateTag(`comments:${existing.id}`);
 
   const extraPaths = ["", "/discover", "/submit", `/projects/${existing.slug}`];

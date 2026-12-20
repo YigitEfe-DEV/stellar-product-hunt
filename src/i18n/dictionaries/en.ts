@@ -81,12 +81,12 @@ export const en = {
   },
   discover: {
     metaTitle: "Discover projects",
-    heading: "Stellar projects",
+    heading: "Leaderboard",
     featuredHeading: "Featured",
     featuredBadge: "Featured",
-    seedNoteTitle: "Seed listings",
+    seedNoteTitle: "Ranked by upvotes.",
     seedNoteBody:
-      " added from public information. Submitted projects store upvotes to your account.",
+      " Sign in to upvote; the most upvoted projects rise to the top. Seed listings come from public information.",
     filterLabel: "Filter by category",
     all: "All",
     searchPlaceholder: "Search projects",
@@ -105,6 +105,8 @@ export const en = {
     upvote: "Upvote {name}",
     upvoteWithCount: "Upvote {name} ({count})",
     voteError: "Could not save your vote. Please try again.",
+    rankLabel: "Rank {rank}",
+    voteUnavailable: "Upvotes for this listing open soon.",
   },
   cta: {
     eyebrow: "Missing a project?",
@@ -166,9 +168,9 @@ export const en = {
     seeAll: "See all {category}",
   },
   comments: {
-    heading: "Discussion",
+    heading: "Comments and feedback",
     count: { one: "{count} comment", other: "{count} comments" },
-    seedNote: "Discussion opens once the team submits this project listing.",
+    seedNote: "Comments for this listing open soon.",
     unconfiguredNote: "Comments require a connected database.",
     signInPrompt: "Sign in to ask a question or share feedback with the team.",
     signInAction: "Sign in to comment",
