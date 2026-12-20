@@ -90,7 +90,14 @@ export default async function AmbassadorPage() {
       <p className="eyebrow">{copy.eyebrow}</p>
       <h1 id="ambassador-title">{copy.title}</h1>
       <p className="lede">{copy.lede}</p>
-      <Suspense fallback={<div className="skeleton skeleton-row" role="status" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <div className="ambassador-flow" role="status" aria-busy="true">
+            <span className="visually-hidden">{dict.common.loading}</span>
+            <div className="skeleton skeleton-row" aria-hidden="true" />
+          </div>
+        }
+      >
         <AmbassadorStatusContent />
       </Suspense>
     </section>

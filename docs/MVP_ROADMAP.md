@@ -64,6 +64,8 @@
 **Deliverables:** Restricted admin tools for user, project, comment, and ambassador application management.
 
 ## 10. MVP Polish & Launch
+**Status:** Implemented. Added accessible route-level loading skeletons across all dynamic routes (`discover`, `projects/[slug]`, `projects/[slug]/edit`, `submit`, `u/[username]`, `settings/profile`, `ambassador`, `admin`) with localized screen-reader status labels, included `/ambassador` in `sitemap.xml`, verified `noindex` coverage on every private/auth/admin/seed route, verified all `process.env` references and unused service-role guidance in `.env.example`, and updated all launch runbooks (`docs/launch/runbook.md`, `docs/launch/env-checklist.md`, `docs/launch/policy-gaps.md`, `docs/launch-security.md`, `README.md`) with the complete 7-migration sequence, Storage policy checks, admin bootstrap SQL, and production smoke-test checklist.
+
 **Tasks:** Refine desktop and mobile layouts; complete loading, empty, and error states; review accessibility and form validation; configure production environment variables, deployment, storage policies, and operational documentation.
 
 **Deliverables:** Responsive production release with documented deployment, environment configuration, and launch readiness.

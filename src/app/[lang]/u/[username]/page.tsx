@@ -144,10 +144,17 @@ async function ProfileContent({ params }: { params: PageProps<"/[lang]/u/[userna
   );
 }
 
-export default function PublicProfilePage({ params }: PageProps<"/[lang]/u/[username]">) {
+export default async function PublicProfilePage({ params }: PageProps<"/[lang]/u/[username]">) {
+  const { dict } = await getI18n();
   return (
     <article className="profile-page container">
-      <Suspense fallback={<div className="profile-placeholder" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <div className="profile-placeholder" role="status" aria-busy="true">
+            <span className="visually-hidden">{dict.common.loading}</span>
+          </div>
+        }
+      >
         <ProfileContent params={params} />
       </Suspense>
     </article>

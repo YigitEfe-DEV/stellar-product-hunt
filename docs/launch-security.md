@@ -53,6 +53,38 @@ does not match the public domain.
 English and Turkish pages emit canonical URLs and `en`, `tr`, and `x-default`
 alternates. Seed project detail pages are `noindex,follow` because they contain
 short directory seed content awaiting team-submitted details. They are omitted
-from the sitemap, while the searchable home and discovery pages remain listed.
-This keeps seed pages out of search results without blocking crawlers from
-following their links.
+from the sitemap, while the searchable home, discovery, and ambassador pages
+remain listed. Auth, settings, profile, edit, and `/admin` routes emit `noindex`
+metadata.
+
+## Database, storage, and moderation boundaries
+
+All runtime database access uses the Supabase anon key with Row Level Security
+enabled on every public table (`profiles`, `projects`, `project_votes`,
+`project_comments`, `ambassador_applications`) and `storage.objects`:
+
+- **Column-level privilege withholding:** Sensitive columns (`profiles.role`,
+  `profiles.is_ambassador`, `projects.is_featured`, `projects.vote_count`, and
+  review audit fields on `ambassador_applications`) are withheld from direct
+  table `INSERT`/`UPDATE` grants to `authenticated`.
+- **Storage media uploads (`project-media`):** Server Actions verify image
+  magic bytes (PNG/JPEG/WebP) and size caps (1 MB logo, 4 MB cover) before
+  uploading to `<auth.uid()>/<kind>-<uuid>.<ext>`. Storage RLS limits member
+  writes and deletes to their own folder prefix and allows administrators to
+  clean up media when moderating projects.
+- **Voting privacy & integrity:** `project_votes` enforces one vote per user per
+  project via composite primary key `(project_id, user_id)` and maintains
+  `projects.vote_count` through a `security definer` trigger. Individual voter
+  identities are restricted by RLS (`auth.uid() = user_id`), while trending
+  ranking reads only aggregated counts through `get_recent_vote_counts(window_days)`.
+- **Comments & ambassador applications:** Both tables enforce trimmed length,
+  control-character rejection, and URL format checks in Server Actions and
+  PostgreSQL `CHECK` constraints. `ambassador_applications` allows at most one
+  pending application per non-ambassador builder via a partial unique index and
+  grants `profiles.is_ambassador = true` only via an admin-reviewed trigger.
+- **Administrator authorization:** `private.is_admin()` (`security definer`,
+  `set search_path = ''`) checks `public.profiles.role = 'admin'` for
+  `auth.uid()`. Privileged toggles (`admin_set_project_featured`,
+  `admin_set_ambassador_status`) run exclusively through admin-guarded RPCs, and
+  `/admin` verifies `role === 'admin'` on the server before querying data.
+
