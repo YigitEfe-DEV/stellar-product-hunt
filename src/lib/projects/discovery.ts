@@ -63,3 +63,18 @@ export function countByCategory(projects: Project[]) {
   }
   return counts;
 }
+
+// Other projects in the same category, A–Z, for the "More in" block on a
+// project page. Sorted by name, not votes: votes live in the browser and
+// the project page is prerendered.
+export function relatedProjects(projects: Project[], project: Project, limit = 3) {
+  return projects
+    .filter((other) => other.category === project.category && other.slug !== project.slug)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+// Discover filtered to one category, scrolled to the list (below the hero).
+export function categoryHref(category: ProjectCategoryId) {
+  return `/discover${discoveryQueryString({ ...defaultDiscoveryParams, category })}#discover`;
+}
