@@ -228,6 +228,14 @@ export type Database = {
         Args: { window_days?: number };
         Returns: { project_id: string; recent_votes: number }[];
       };
+      admin_set_project_featured: {
+        Args: { target_project_id: string; featured: boolean };
+        Returns: boolean;
+      };
+      admin_set_ambassador_status: {
+        Args: { target_user_id: string; ambassador: boolean };
+        Returns: boolean;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
