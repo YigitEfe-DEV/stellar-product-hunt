@@ -38,8 +38,9 @@ export const nebulaVertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    // On the far plane: anything solid (the moon) stays in front of it.
-    gl_Position = vec4(position.xy, 1.0, 1.0);
+    // Just in front of the far plane: anything solid (the moon) stays in
+    // front of it, and rounding cannot push it past the cleared depth.
+    gl_Position = vec4(position.xy, 0.9999, 1.0);
   }
 `;
 
