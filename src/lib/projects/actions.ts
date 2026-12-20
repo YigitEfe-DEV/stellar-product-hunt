@@ -102,6 +102,21 @@ function extractUserStoragePath(url: string | null | undefined, userId: string):
   }
 }
 
+async function removeStoragePaths(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  paths: string[],
+): Promise<boolean> {
+  if (paths.length === 0) return true;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { error } = await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove(paths);
+    if (!error) return true;
+    if (attempt === 1) {
+      console.error("[project-media] failed to remove storage objects:", paths, error.message);
+    }
+  }
+  return false;
+}
+
 function parseValues(raw: FormDataEntryValue | null): SubmissionValues | null {
   if (typeof raw !== "string") return null;
   try {
@@ -249,9 +264,7 @@ export async function createProject(formData: FormData): Promise<ProjectActionRe
   const uploadedPaths: string[] = [];
 
   const cleanupUploads = async () => {
-    if (uploadedPaths.length > 0) {
-      await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove(uploadedPaths);
-    }
+    await removeStoragePaths(supabase, uploadedPaths);
   };
 
   let logoUrl: string | null = null;
@@ -392,9 +405,7 @@ export async function updateProject(formData: FormData): Promise<ProjectActionRe
   const stalePaths: string[] = [];
 
   const cleanupNewUploads = async () => {
-    if (newlyUploadedPaths.length > 0) {
-      await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove(newlyUploadedPaths);
-    }
+    await removeStoragePaths(supabase, newlyUploadedPaths);
   };
 
   let logoUrl: string | null = existing.logo_url;
@@ -490,7 +501,7 @@ export async function updateProject(formData: FormData): Promise<ProjectActionRe
   }
 
   if (stalePaths.length > 0) {
-    await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove(stalePaths);
+    await removeStoragePaths(supabase, stalePaths);
   }
 
   revalidateProjectCaches({
@@ -515,25 +526,38 @@ export async function deleteProject(formData: FormData): Promise<ProjectActionRe
   if (typeof projectId !== "string" || !projectId) return { error: m.invalidPayload };
 
   const supabase = await createClient();
-  const { data: deleted, error } = await supabase
+  const { data: existing, error: fetchError } = await supabase
     .from("projects")
-    .delete()
+    .select("id, owner_id, slug, logo_url, cover_url")
     .eq("id", projectId)
-    .eq("owner_id", user.id)
-    .select("slug, logo_url, cover_url")
     .maybeSingle();
 
-  if (error || !deleted) {
+  if (fetchError || !existing || existing.owner_id !== user.id) {
     return { error: m.deleteFailed };
   }
 
   const pathsToRemove = [
-    extractUserStoragePath(deleted.logo_url, user.id),
-    extractUserStoragePath(deleted.cover_url, user.id),
+    extractUserStoragePath(existing.logo_url, user.id),
+    extractUserStoragePath(existing.cover_url, user.id),
   ].filter((value): value is string => Boolean(value));
 
+  // Remove uploaded media before deleting the listing so a storage failure
+  // aborts deletion cleanly instead of leaving orphaned public images behind.
   if (pathsToRemove.length > 0) {
-    await supabase.storage.from(PROJECT_MEDIA_BUCKET).remove(pathsToRemove);
+    const removed = await removeStoragePaths(supabase, pathsToRemove);
+    if (!removed) return { error: m.deleteFailed };
+  }
+
+  const { data: deleted, error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", existing.id)
+    .eq("owner_id", user.id)
+    .select("slug")
+    .maybeSingle();
+
+  if (error || !deleted) {
+    return { error: m.deleteFailed };
   }
 
   revalidateProjectCaches({
