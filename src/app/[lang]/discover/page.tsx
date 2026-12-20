@@ -9,12 +9,19 @@ import {
 import { localeAlternates } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { projects } from "@/lib/projects/repository";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
   return {
     title: dict.discover.metaTitle,
+    description: dict.meta.description,
     alternates: localeAlternates(lang, "/discover"),
+    ...socialMetadata(lang, {
+      title: dict.discover.metaTitle,
+      description: dict.meta.description,
+      path: "/discover",
+    }),
   };
 }
 

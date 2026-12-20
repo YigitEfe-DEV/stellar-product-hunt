@@ -7,6 +7,7 @@ import { localeAlternates, localizePath } from "@/i18n/config";
 import { format } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
 import { productName } from "@/lib/brand";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -14,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.auth.login.metaTitle,
     alternates: localeAlternates(lang, "/login"),
     robots: { index: false, follow: true },
+    ...socialMetadata(lang, { title: dict.auth.login.metaTitle, description: dict.meta.description, path: "/login" }),
   };
 }
 

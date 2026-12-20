@@ -5,6 +5,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { localeAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+import { socialMetadata } from "@/lib/metadata/social";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
@@ -12,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.auth.signup.metaTitle,
     alternates: localeAlternates(lang, "/signup"),
     robots: { index: false, follow: true },
+    ...socialMetadata(lang, { title: dict.auth.signup.metaTitle, description: dict.meta.description, path: "/signup" }),
   };
 }
 

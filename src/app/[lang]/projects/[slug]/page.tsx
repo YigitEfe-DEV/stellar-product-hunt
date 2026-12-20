@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { Icon } from "@/components/ui/Icon";
-import { locales, localeAlternates, localizePath, ogLocales } from "@/i18n/config";
+import { localeAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { categoryLabel } from "@/lib/projects/catalog";
 import { categoryHref, relatedProjects } from "@/lib/projects/discovery";
 import { projects } from "@/lib/projects/repository";
+import { socialMetadata } from "@/lib/metadata/social";
 
 // Cache Components needs at least one param to validate the route at build
 // time. With an empty catalogue, the placeholder resolves to notFound().
@@ -30,39 +31,29 @@ export async function generateMetadata({
   if (!project) return {};
 
   const path = `/projects/${project.slug}`;
-  const images = project.cover
-    ? [
-        {
-          url: project.cover.src,
-          width: project.cover.width,
-          height: project.cover.height,
-          alt: project.cover.alt,
-        },
-      ]
-    : undefined;
-
   return {
     title: project.name,
     description: project.shortDescription,
     alternates: localeAlternates(lang, path),
     // Seed listings are short (thin content); index a project page once its
     // team submits the full listing.
-    robots: project.source === "seed" ? { index: false, follow: true } : undefined,
-    openGraph: {
+    ...(project.source === "seed" ? { robots: { index: false, follow: true } } : {}),
+    ...socialMetadata(lang, {
       title: project.name,
       description: project.shortDescription,
-      type: "website",
-      url: localizePath(lang, path),
-      locale: ogLocales[lang],
-      alternateLocale: locales.filter((other) => other !== lang).map((other) => ogLocales[other]),
-      images,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: project.name,
-      description: project.shortDescription,
-      images,
-    },
+      path,
+      // The project's own cover makes a better share card than the site image.
+      images: project.cover
+        ? [
+            {
+              url: project.cover.src,
+              width: project.cover.width,
+              height: project.cover.height,
+              alt: project.cover.alt,
+            },
+          ]
+        : undefined,
+    }),
   };
 }
 
