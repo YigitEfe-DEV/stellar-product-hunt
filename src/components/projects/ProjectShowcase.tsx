@@ -186,7 +186,9 @@ export function ProjectShowcase({ project, related, preview = false, i18n }: Pro
             />
           </div>
           {project.cover.credit ? (
-            <figcaption>{format(copy.imageCredit, { credit: project.cover.credit })}</figcaption>
+            <figcaption>{format(copy.imageCredit, {
+                credit: copy.imageCredits[project.cover.credit] ?? project.cover.credit,
+              })}</figcaption>
           ) : null}
         </figure>
       ) : null}
