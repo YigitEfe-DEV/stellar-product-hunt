@@ -123,10 +123,11 @@ async function ProjectContent({ params }: { params: PageProps<"/[lang]/projects/
 // Listed slugs are prerendered in full (the boundary resolves at build time).
 // Unknown slugs render on request; the boundary keeps notFound() inside the
 // [lang] layout, which has no root layout above it to fall back to.
-export default function ProjectPage({ params }: PageProps<"/[lang]/projects/[slug]">) {
+export default async function ProjectPage({ params }: PageProps<"/[lang]/projects/[slug]">) {
+  const { dict } = await getI18n();
   return (
     <article className="project-page showcase-page container">
-      <Suspense fallback={<ProjectSkeleton />}>
+      <Suspense fallback={<ProjectSkeleton label={dict.common.loading} />}>
         <ProjectContent params={params} />
       </Suspense>
     </article>

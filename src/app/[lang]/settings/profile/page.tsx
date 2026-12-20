@@ -92,7 +92,13 @@ export default async function ProfileSettingsPage() {
     <section className="settings-page container" aria-labelledby="settings-title">
       <h1 id="settings-title">{dict.settings.title}</h1>
       <p className="lede">{dict.settings.lede}</p>
-      <Suspense fallback={<div className="settings-placeholder" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <div className="settings-placeholder" role="status" aria-busy="true">
+            <span className="visually-hidden">{dict.common.loading}</span>
+          </div>
+        }
+      >
         <ProfileSettings />
       </Suspense>
     </section>

@@ -1,60 +1,73 @@
 # Launch runbook
 
-This is the pre-provider runbook. Items marked **(SP-4, pending)** need production Supabase or provider access and must be completed in SP-4.
+Production deployment, migration, administrator bootstrap, rollback, and smoke-test checklist for Stellar Product Hunt. Items marked **(live env)** require access to the production Supabase project and hosting provider (Vercel).
 
 ## Pre-deploy checks
 
-- Confirm the release commit and review the launch security notes in `docs/launch-security.md`.
-- Configure `SITE_URL` and the two public Supabase variables in the hosting project before building **(SP-4, pending)**.
-- Confirm Supabase Site URL, `/tr` redirect paths, GitHub OAuth callback, email confirmation/reset URLs, SMTP and Storage settings **(SP-4, pending)**.
-- Review outstanding RLS, auth, rate-limit, moderation and audit-log checks; SP-4 treats critical/high findings as blockers **(SP-4, pending)**.
-- Create a production build and check preview deployment before promotion **(SP-4, pending)**.
+- Confirm the release commit on `main` passes `npx next typegen && npx tsc --noEmit && npx eslint . && rm -rf .next && npm run build`.
+- Review the security boundary notes in `docs/launch-security.md` and environment requirements in `docs/launch/env-checklist.md`.
+- Configure `SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the hosting project **before building** (`NEXT_PUBLIC_` variables are inlined at build time). Leave `SUPABASE_SERVICE_ROLE_KEY` unset. **(live env)**
+- Confirm Supabase **Authentication > URL Configuration**: Site URL set to production origin; Redirect URLs include `https://<production-host>/**`. **(live env)**
+- Confirm GitHub OAuth callback (`https://<project-ref>.supabase.co/auth/v1/callback`), email confirmation/reset templates, and custom SMTP sender. **(live env)**
+- Verify the `project-media` Storage bucket exists (public read, 4 MB file size limit, `image/png`, `image/jpeg`, `image/webp` allowed MIME types) after applying migration `20261220140000_create_projects.sql`. **(live env)**
 
 ## Supabase migration order
 
-Apply in filename order **(SP-4, pending)**:
+Apply every file in `supabase/migrations/` in filename order (via `npx supabase db push` or the Supabase **SQL Editor**) **(live env)**:
 
-1. `supabase/migrations/20261220120000_create_profiles.sql`
-2. `supabase/migrations/20261220130000_reserve_orbit_username.sql`
-
-The first creates/backfills profiles, trigger, constraints, grants and RLS. The second reserves `orbit` as a username.
-
-## Deploy (Vercel)
-
-1. Set production environment variables for the Production environment before building **(SP-4, pending)**.
-2. Link the release branch/commit to the Vercel project and build using the repository's configured build command **(SP-4, pending)**.
-3. Verify the deployment and environment-specific redirects/security headers on the preview URL **(SP-4, pending)**.
-4. Promote the reviewed deployment to production, then run the smoke tests below **(SP-4, pending)**.
-
-## Rollback
-
-### App
-
-Use Vercel's prior known-good deployment and promote/rollback to it **(SP-4, pending)**. Recheck health, auth and localized routes after rollback **(SP-4, pending)**.
-
-### Database
-
-No down migrations are provided. Before applying a future schema change, record a recovery plan and backup/restore point **(SP-4, pending)**. Do not assume reverting the app reverses a database migration; use a reviewed forward fix or restore procedure **(SP-4, pending)**.
+1. `supabase/migrations/20261220120000_create_profiles.sql` — `public.profiles`, signup trigger, column grants, validation constraints, RLS.
+2. `supabase/migrations/20261220130000_reserve_orbit_username.sql` — reserves `orbit` in username checks.
+3. `supabase/migrations/20261220140000_create_projects.sql` — `public.projects`, validation helpers, RLS, column grants, `project-media` Storage bucket and folder-scoped object policies.
+4. `supabase/migrations/20261220150000_create_votes.sql` — `public.project_votes`, `projects.vote_count` trigger, privacy-preserving RLS, and `get_recent_vote_counts(window_days)` RPC.
+5. `supabase/migrations/20261220160000_create_comments.sql` — `public.project_comments`, plain-text length/control-char CHECK constraints, RLS, column grants.
+6. `supabase/migrations/20261220170000_create_ambassador_verification.sql` — `profiles.role`, `profiles.is_ambassador`, `private.is_admin()`, `public.ambassador_applications`, unique pending constraint, review audit trigger, and automatic badge-grant trigger.
+7. `supabase/migrations/20261220180000_admin_moderation.sql` — admin RLS delete policies on `projects`, `project_comments`, and `storage.objects` (`project-media`), moderation indexes, and admin-guarded RPCs (`admin_set_project_featured`, `admin_set_ambassador_status`).
 
 ## Admin bootstrap
 
-**designed in SP-3**. Follow the documented SP-3 procedure; no bootstrap path or backdoor is specified in this pre-SP-4 runbook. Verify authorization and audit logging with the real project **(SP-4, pending)**.
+Neither `profiles.role` nor `profiles.is_ambassador` is writable through the public API. After the initial administrator signs up and creates their profile, promote them directly in the Supabase **SQL Editor** **(live env)**:
+
+```sql
+update public.profiles
+set role = 'admin'
+where username = '<your-username>';
+```
+
+Verify the promoted user sees the **Admin dashboard** link in the account menu and can open `/admin` (`/tr/admin`), while a normal member receives the restricted access screen and cannot execute `admin_set_project_featured` or `admin_set_ambassador_status`.
+
+## Deploy (Vercel)
+
+1. Configure Production environment variables before triggering the release build **(live env)**.
+2. Deploy the release commit from `main` using `npm run build` **(live env)**.
+3. Inspect response headers (`Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`) and `/api/health` on the preview deployment **(live env)**.
+4. Promote to production and run the smoke tests below **(live env)**.
+
+## Rollback
+
+### Application
+
+Promote the previous known-good deployment in Vercel **(live env)** and re-verify `/api/health`, localized routes, and auth flows.
+
+### Database
+
+No destructive down migrations are shipped. Take a point-in-time backup/snapshot before applying schema changes **(live env)**, and handle post-deploy schema defects with reviewed forward migrations or a provider restore.
 
 ## Incident response steps
 
-1. Triage impact and record time, affected routes/users, deployment and observed symptoms.
-2. Check `/api/health`, deployment logs and provider status **(SP-4, pending)**.
-3. If a release caused the issue, roll back the app using the procedure above **(SP-4, pending)**.
-4. For suspected account/data exposure, restrict affected access through provider controls, preserve relevant logs, rotate affected credentials and follow the organization’s incident process **(SP-4, pending)**.
-5. Validate recovery with the smoke tests and record cause, actions and follow-up owners **(SP-4, pending)**.
+1. Record incident start time, affected routes/users, deployment SHA, and observed symptoms.
+2. Check `/api/health`, hosting logs, and Supabase dashboard health/auth logs **(live env)**.
+3. If a release introduced the regression, roll back the app deployment immediately **(live env)**.
+4. For suspected abuse or data exposure, moderate affected listings/comments via `/admin`, revoke compromised sessions or credentials in Supabase/GitHub, preserve audit logs, and rotate secrets **(live env)**.
+5. Verify recovery against the smoke-test list and document root cause and follow-up actions.
 
 ## Smoke test list
 
-Run on the production deployment after release **(SP-4, pending)**:
+Run after production promotion **(live env)**:
 
-- `/` and `/discover` resolve in English; `/tr` and `/tr/discover` resolve in Turkish.
-- `/api/health` returns a healthy response without requiring a database.
-- `/login`, `/signup`, `/forgot-password` and `/reset-password` load in both languages; complete real email/GitHub flows **(SP-4, pending)**.
-- Unknown route and unknown project slug return HTTP 404 in English and Turkish.
-- Check profile/settings route behavior signed out and signed in **(SP-4, pending)**.
-- Check session refresh and `NEXT_LOCALE` language selection **(SP-4, pending)**.
+- **Core & i18n:** `/`, `/discover`, and `/ambassador` resolve in English; `/tr`, `/tr/discover`, and `/tr/ambassador` resolve in Turkish. Language switcher persists `NEXT_LOCALE`.
+- **Health & SEO:** `/api/health` returns HTTP 200 with `Cache-Control: no-store`. `/robots.txt` and `/sitemap.xml` match production `SITE_URL`; unknown top-level routes return HTTP 404 (`global-not-found.tsx`), while unknown dynamic `/projects/<slug>` and `/u/<username>` paths render the localized not-found page with `noindex` (streamed HTTP 200 when Supabase is configured).
+- **Auth & Profiles:** Email/password and GitHub sign-in, password reset, `/settings/profile` updates, and `/u/<username>` rendering work end to end.
+- **Project Showcase & Storage:** Submitting a new project on `/submit` with logo and cover uploads succeeds; editing and deleting on `/projects/<slug>/edit` updates/removes database rows and `project-media` objects cleanly.
+- **Discovery & Voting:** Featured shelf, Trending/Top/Newest/A–Z sorts, category filters, search, and signed-in upvote/unvote persist across reloads.
+- **Comments:** Posting and deleting own comments on a submitted project updates counts and author profile links (`/u/<username>`) with Maker/Ambassador badges.
+- **Ambassador & Admin:** Submitting an application on `/ambassador` appears in `/admin` for an administrator; approving records reviewer audit metadata and grants the verified Stellar Ambassador badge across `/u/<username>`, `/ambassador`, and comments. Project featuring, project deletion, comment deletion, and badge revocation succeed for admins and are blocked for non-admin accounts.

@@ -79,12 +79,19 @@ async function EditProjectContent({
   );
 }
 
-export default function EditProjectPage({
+export default async function EditProjectPage({
   params,
 }: PageProps<"/[lang]/projects/[slug]/edit">) {
+  const { dict } = await getI18n();
   return (
     <section className="submit-page container" aria-labelledby="edit-project-title">
-      <Suspense fallback={<div className="showcase-placeholder" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <div className="showcase-placeholder" role="status" aria-busy="true">
+            <span className="visually-hidden">{dict.common.loading}</span>
+          </div>
+        }
+      >
         <EditProjectContent params={params} />
       </Suspense>
     </section>

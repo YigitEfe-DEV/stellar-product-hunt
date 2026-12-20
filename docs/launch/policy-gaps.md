@@ -1,15 +1,15 @@
 # Policy and trust gaps
 
-This is an inventory of current product surfaces, not legal advice or legal text.
+This is an operational inventory of current product surfaces before public launch, not legal advice or drafted legal copy.
 
 | Area | Exists today | Missing / gap |
 | --- | --- | --- |
-| Terms of use | No terms page or acceptance flow was found in the current routes. | Terms covering accounts, submissions, votes, acceptable use, removal and service changes. |
-| Privacy notice | No privacy page or linked notice was found. The app processes authentication/session data through Supabase and public profile data. | Explain data collected, purpose, retention, processors, user choices/rights and contact route. |
-| Community guidelines | No guidelines page or linked rules were found. | Rules for project submissions, profiles, votes and future comments, plus enforcement and appeal expectations. |
-| Moderation/contact path | No user-facing report, support or moderation contact route was found. Moderation is described as planned work in the roadmap. | A monitored contact/report mechanism, triage ownership, response expectations and moderation procedure. |
-| SDF trademark and independence | EN/TR footer copy says the project is independent and not affiliated with, sponsored or endorsed by the Stellar Development Foundation. README describes the separate Stellar logo and brand policy. | Verify the disclaimer and branding against current SDF requirements before launch; ensure the name/asset use is approved. |
-| Cookies: `NEXT_LOCALE` | Language switch writes a `NEXT_LOCALE` preference cookie (`SameSite=Lax`, path `/`, finite max age); proxy reads it to choose locale. | Explain this preference cookie in a privacy/cookie notice and provide a clear account of its duration and purpose. |
-| Cookies: Supabase auth | Supabase SSR clients read/write auth session cookies; proxy refreshes and forwards them. | Document authentication/session cookie purpose, lifecycle and provider processing in the privacy/cookie notice. Confirm attributes and production behavior with Supabase **(SP-4, pending)**. |
+| Terms of use | No terms page or acceptance flow is currently routed. | Terms covering accounts, project submissions, uploaded media rights, votes, comments, ambassador verification, moderation removal, and service changes. |
+| Privacy notice | No privacy page or linked notice is currently routed. The app processes auth/session data, profiles, projects, votes, comments, and ambassador applications in Supabase. | Explain collected data, purpose, retention, subprocessors (Supabase, hosting provider, GitHub OAuth), user deletion/export rights, and contact address. |
+| Community guidelines | Ambassador verification and admin moderation tools (`/ambassador`, `/admin`) are implemented; no public rules page is linked yet. | Publish clear rules for project submissions, discussions, voting integrity, ambassador eligibility, enforcement, and appeals. |
+| User report / contact path | Administrators can review applications and moderate projects, comments, and badges in `/admin`, but no public "Report" button or support email is exposed to members yet. | Add a monitored contact or report mechanism with triage ownership and response SLA. |
+| SDF trademark and independence | EN/TR footer copy states the project is independent and not affiliated with, sponsored, or endorsed by the Stellar Development Foundation; README documents the press-kit Stellar logo placement and temporary working name. | Confirm final neutral brand name (e.g., Orbit) and verify disclaimer/logo compliance against current SDF brand policy before broad marketing. |
+| Cookies: `NEXT_LOCALE` | Language switcher sets a `NEXT_LOCALE` preference cookie (`SameSite=Lax`, path `/`, finite max age); `src/proxy.ts` reads it for locale negotiation. | Document this preference cookie's purpose and lifetime in the privacy/cookie notice. |
+| Cookies: Supabase auth | Supabase SSR clients read and refresh auth session cookies; `src/proxy.ts` forwards refreshed cookies. | Document authentication/session cookies and verify production cookie flags (`Secure`, `SameSite`, domain) on the live deployment. |
 
-No legal copy has been drafted here. The SDF notice is present in the English and Turkish footer dictionaries; the other policy/contact surfaces above were not found in the current app routes or docs.
+No legal copy has been drafted here. Before public launch, publish the legal/policy pages above and link them from the footer.

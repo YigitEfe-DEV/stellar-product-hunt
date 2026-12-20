@@ -11,6 +11,7 @@ const absolute = (path: string) => `${siteConfig.url}${path}`;
 const staticPages: { path: string; changeFrequency: "weekly" | "daily"; priority: number }[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/discover", changeFrequency: "daily", priority: 0.9 },
+  { path: "/ambassador", changeFrequency: "weekly", priority: 0.6 },
 ];
 
 function localizedEntries(

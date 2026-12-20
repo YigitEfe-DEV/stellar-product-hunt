@@ -119,7 +119,7 @@ function isUnknownProject(path: string) {
 
 // /u/<username> when no profile can exist: without Supabase there are no
 // profiles. With Supabase the page looks the profile up and an unknown name
-// renders the not-found page with a 200 and noindex (to be revisited in SP-1).
+// renders the not-found page with a streamed 200 and noindex.
 function isUnknownProfile(path: string) {
   return /^\/u\/[^/]+\/?$/.test(path) && !isSupabaseConfigured();
 }
