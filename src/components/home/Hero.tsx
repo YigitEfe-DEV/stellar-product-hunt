@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { HeroSky } from "@/components/space/HeroSky";
 import { Icon } from "@/components/ui/Icon";
 
 export function Hero() {
   return (
-    <section className="hero container" aria-labelledby="hero-title">
-      <div className="hero-copy">
+    <section className="hero" aria-labelledby="hero-title">
+      <HeroSky />
+      <div className="hero-copy container">
         <p className="eyebrow">Stellar ecosystem directory</p>
         <h1 id="hero-title">
           Find what’s being built on <em>Stellar.</em>

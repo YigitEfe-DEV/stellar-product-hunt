@@ -65,7 +65,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   return (
     <article className="project-page showcase-page container">
       <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link href="/#discover">
+        <Link href="/discover">
           <Icon name="arrowLeft" size={14} /> All projects
         </Link>
       </nav>
