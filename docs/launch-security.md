@@ -4,8 +4,10 @@
 
 All routes receive `X-Content-Type-Options: nosniff`, a strict cross-origin
 referrer policy, a restrictive permissions policy, `X-Frame-Options: DENY`,
-and a CSP that denies framing, plugins, and untrusted default sources. HSTS is
-sent only in production and covers subdomains for two years.
+and a CSP that denies framing, plugins, and untrusted default sources. HSTS (two
+years, subdomains included) and the CSP `upgrade-insecure-requests` directive
+are sent only when the build runs on Vercel or with an `https://` `SITE_URL`,
+so a local `next start` over plain HTTP is not pinned to HTTPS.
 
 The CSP is static because this app uses Next.js 16 Cache Components and PPR.
 The installed Next.js CSP guide says nonce-based CSP requires dynamic rendering
