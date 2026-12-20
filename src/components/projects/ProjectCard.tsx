@@ -31,6 +31,9 @@ export function ProjectCard({ project }: { project: Project }) {
         </h3>
         <p className="project-row-description">{project.shortDescription}</p>
         <div className="project-meta">
+          {project.isFeatured ? (
+            <span className="featured-badge">{dict.discover.featuredBadge}</span>
+          ) : null}
           <StatusBadge status={project.status} />
           <span>{categoryLabel(dict, project.category)}</span>
           {tags.map((tag) => (
@@ -43,7 +46,12 @@ export function ProjectCard({ project }: { project: Project }) {
           ) : null}
         </div>
       </div>
-      <UpvoteButton slug={project.slug} name={project.name} />
+      <UpvoteButton
+        projectId={project.id}
+        slug={project.slug}
+        name={project.name}
+        initialCount={project.voteCount}
+      />
     </li>
   );
 }

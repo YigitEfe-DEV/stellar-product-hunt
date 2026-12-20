@@ -35,17 +35,24 @@ async function fetchSubmittedProjects(): Promise<Project[]> {
   if (!isSupabaseConfigured()) return [];
 
   const supabase = createPublicClient();
-  const { data, error } = await supabase
-    .from("projects")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, recentResult] = await Promise.all([
+    supabase.from("projects").select("*").order("created_at", { ascending: false }),
+    supabase.rpc("get_recent_vote_counts", { window_days: 7 }),
+  ]);
 
   if (error) {
     if (isMissingTableError(error.code)) return [];
     throw new Error(`Could not load projects: ${error.message}`);
   }
 
-  return (data ?? []).map(mapProjectRow);
+  const recentByProject = new Map<string, number>();
+  if (!recentResult.error && Array.isArray(recentResult.data)) {
+    for (const row of recentResult.data) {
+      recentByProject.set(row.project_id, Number(row.recent_votes) || 0);
+    }
+  }
+
+  return (data ?? []).map((row) => mapProjectRow(row, recentByProject.get(row.id) ?? 0));
 }
 
 async function fetchSubmittedProjectBySlug(slug: string): Promise<Project | null> {
@@ -91,7 +98,14 @@ async function fetchProjectsByOwner(ownerId: string): Promise<Project[]> {
     throw new Error(`Could not load builder projects: ${error.message}`);
   }
 
-  return (data ?? []).map(mapProjectRow);
+  return (data ?? []).map((row) => mapProjectRow(row));
+}
+
+export async function getDirectoryTimestamp(): Promise<number> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("projects");
+  return Date.now();
 }
 
 export const seedProjectRepository: ProjectRepository = {

@@ -11,6 +11,7 @@ import { categoryLabel } from "@/lib/projects/catalog";
 import { categoryHref, relatedProjects } from "@/lib/projects/discovery";
 import { projects } from "@/lib/projects/repository";
 import { socialMetadata } from "@/lib/metadata/social";
+import { ProjectSkeleton } from "./loading";
 
 // Cache Components needs at least one param to validate the route at build
 // time. With an empty catalogue, the placeholder resolves to notFound().
@@ -112,7 +113,7 @@ async function ProjectContent({ params }: { params: PageProps<"/[lang]/projects/
 export default function ProjectPage({ params }: PageProps<"/[lang]/projects/[slug]">) {
   return (
     <article className="project-page showcase-page container">
-      <Suspense fallback={<div className="showcase-placeholder" aria-busy="true" />}>
+      <Suspense fallback={<ProjectSkeleton />}>
         <ProjectContent params={params} />
       </Suspense>
     </article>

@@ -3,9 +3,15 @@ import { isCategoryId } from "./catalog";
 import { slugify } from "./slug";
 import type { DiscoveryParams, Project, ProjectCategoryId, SortOption } from "./types";
 
-export const defaultDiscoveryParams: DiscoveryParams = { category: null, sort: "top", search: "" };
+export const defaultDiscoveryParams: DiscoveryParams = {
+  category: null,
+  sort: "trending",
+  search: "",
+};
 
 type ParamReader = { get(name: string): string | null };
+
+const validSorts = new Set<SortOption>(["trending", "top", "newest", "name"]);
 
 // Reads discovery state from the URL. Unknown values fall back to defaults.
 // Older links used English category labels ("DeFi", "Anchors & ramps");
@@ -13,10 +19,12 @@ type ParamReader = { get(name: string): string | null };
 export function parseDiscoveryParams(params: ParamReader): DiscoveryParams {
   const rawCategory = params.get("category");
   const byLabel = rawCategory ? slugify(rawCategory) : null;
-  const sort = params.get("sort");
+  const rawSort = params.get("sort");
+  const sort: SortOption =
+    rawSort && validSorts.has(rawSort as SortOption) ? (rawSort as SortOption) : "trending";
   return {
     category: isCategoryId(rawCategory) ? rawCategory : isCategoryId(byLabel) ? byLabel : null,
-    sort: sort === "name" ? "name" : "top",
+    sort,
     search: params.get("q")?.slice(0, 100) ?? "",
   };
 }
@@ -24,7 +32,7 @@ export function parseDiscoveryParams(params: ParamReader): DiscoveryParams {
 export function discoveryQueryString({ category, sort, search }: DiscoveryParams) {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
-  if (sort !== "top") params.set("sort", sort);
+  if (sort !== defaultDiscoveryParams.sort) params.set("sort", sort);
   if (search.trim()) params.set("q", search.trim());
   const query = params.toString();
   return query ? `?${query}` : "";
@@ -48,15 +56,47 @@ function matchesSearch(project: Project, search: string, { lang, categoryLabel }
   return haystack.includes(search.trim().toLocaleLowerCase(lang));
 }
 
+// Trending ranking inputs:
+//   - recentVotes: upvotes cast in the last 7 days (weighted 2x for momentum)
+//   - totalVotes: all-time live upvotes (including any optimistic local delta)
+//   - ageDays: days since createdAt (gentle decay so newer launches can surface)
+// Projects with zero votes score 0 and fall back to newest / alphabetical order.
+export function trendingScore(project: Project, liveVotes: number, nowMs = Date.now()) {
+  if (liveVotes <= 0) return 0;
+  const baseVotes = project.voteCount ?? 0;
+  const delta = liveVotes - baseVotes;
+  const recentVotes = Math.max(0, (project.recentVoteCount ?? 0) + delta);
+  const createdMs = project.createdAt ? Date.parse(project.createdAt) : Number.NaN;
+  const ageDays = Number.isFinite(createdMs) ? Math.max(0, (nowMs - createdMs) / 86_400_000) : 30;
+  return (recentVotes * 2 + liveVotes) / Math.pow(ageDays + 2, 1.2);
+}
+
+function createdTimestamp(project: Project) {
+  if (!project.createdAt) return 0;
+  const parsed = Date.parse(project.createdAt);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function filterAndSortProjects(
   projects: Project[],
   { category, search, sort }: DiscoveryParams,
-  votesFor: (slug: string) => number,
+  votesFor: (project: Project) => number,
   options: SearchOptions,
+  nowMs = Date.now(),
 ) {
   const byName = (a: Project, b: Project) => a.name.localeCompare(b.name, options.lang);
+  const byNewest = (a: Project, b: Project) =>
+    createdTimestamp(b) - createdTimestamp(a) || byName(a, b);
+  const byTop = (a: Project, b: Project) =>
+    votesFor(b) - votesFor(a) || byNewest(a, b);
+  const byTrending = (a: Project, b: Project) =>
+    trendingScore(b, votesFor(b), nowMs) - trendingScore(a, votesFor(a), nowMs) ||
+    byTop(a, b);
+
   const compare: Record<SortOption, (a: Project, b: Project) => number> = {
-    top: (a, b) => votesFor(b.slug) - votesFor(a.slug) || byName(a, b),
+    trending: byTrending,
+    top: byTop,
+    newest: byNewest,
     name: byName,
   };
 
@@ -64,6 +104,17 @@ export function filterAndSortProjects(
     .filter((project) => !category || project.category === category)
     .filter((project) => matchesSearch(project, search, options))
     .sort(compare[sort]);
+}
+
+export function featuredProjects(projects: Project[], lang: Locale = "en") {
+  return projects
+    .filter((project) => project.isFeatured)
+    .sort(
+      (a, b) =>
+        (b.voteCount ?? 0) - (a.voteCount ?? 0) ||
+        createdTimestamp(b) - createdTimestamp(a) ||
+        a.name.localeCompare(b.name, lang),
+    );
 }
 
 export function countByCategory(projects: Project[]) {

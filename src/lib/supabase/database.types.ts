@@ -61,6 +61,7 @@ export type Database = {
           cover_url: string | null;
           cover_alt: string | null;
           is_featured: boolean;
+          vote_count: number;
           created_at: string;
           updated_at: string;
         };
@@ -111,9 +112,42 @@ export type Database = {
           },
         ];
       };
+      project_votes: {
+        Row: {
+          project_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          project_id: string;
+          user_id: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "project_votes_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_votes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      get_recent_vote_counts: {
+        Args: { window_days?: number };
+        Returns: { project_id: string; recent_votes: number }[];
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
