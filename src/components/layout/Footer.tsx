@@ -11,7 +11,7 @@ export function Footer() {
           <p>A community directory for people building on Stellar.</p>
         </div>
         <nav className="footer-nav" aria-label="Footer">
-          <Link href="/">Discover</Link>
+          <Link href="/discover">Discover</Link>
           <Link href="/submit">Submit a project</Link>
           <Link href="/signup">Create account</Link>
         </nav>

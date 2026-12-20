@@ -1,0 +1,54 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { OrbitSystem, type OrbitProject } from "../OrbitSystem";
+
+// The 3D scene (three.js) loads only in the browser, after the page is
+// interactive. Without WebGL the flat orbit illustration is used instead.
+const OrbitScene = dynamic(() => import("./OrbitScene"), {
+  ssr: false,
+  loading: () => <div className="orbit3d-stage orbit3d-loading" aria-hidden="true" />,
+});
+
+function hasWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+type OrbitHeroProps = { projects: OrbitProject[]; centerHref: string };
+
+export function OrbitHero({ projects, centerHref }: OrbitHeroProps) {
+  const [mode, setMode] = useState<"pending" | "3d" | "flat">("pending");
+
+  useEffect(() => {
+    // Decided after mount: the server cannot know whether WebGL is available.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(hasWebGL() ? "3d" : "flat");
+  }, []);
+
+  if (mode === "3d") return <OrbitScene projects={projects} centerHref={centerHref} />;
+  if (mode === "flat") return <OrbitSystem projects={projects} centerHref={centerHref} />;
+
+  // Server render and first paint: reserve the space; links for crawlers and
+  // for visitors whose scripts have not run yet.
+  return (
+    <div className="orbit3d-stage orbit3d-loading">
+      <ul className="visually-hidden" aria-label="Projects in orbit">
+        <li>
+          <Link href={centerHref}>Enter the project directory</Link>
+        </li>
+        {projects.map((project) => (
+          <li key={project.slug}>
+            <Link href={`/projects/${project.slug}`}>{project.name}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
