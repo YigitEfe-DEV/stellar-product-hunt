@@ -103,17 +103,16 @@ function useLogoTextures(projects: OrbitProject[]) {
       ctx.fillRect(0, 0, size, size);
 
       const finish = () => {
+        if (cancelled) return; // unmounted while the logo was loading
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = 4;
         made.push(texture);
-        if (!cancelled) {
-          setTextures((prev) => {
-            const next = [...prev];
-            next[i] = texture;
-            return next;
-          });
-        }
+        setTextures((prev) => {
+          const next = [...prev];
+          next[i] = texture;
+          return next;
+        });
       };
 
       if (project.logo?.src) {
@@ -213,10 +212,12 @@ function Environment() {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    const env = pmrem.fromScene(room, 0.04).texture;
     scene.environment = env;
     return () => {
       scene.environment = null;
+      room.dispose();
       env.dispose();
       pmrem.dispose();
     };

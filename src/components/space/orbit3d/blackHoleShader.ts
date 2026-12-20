@@ -104,7 +104,7 @@ export const blackHoleFragmentShader = /* glsl */ `
     col = mix(col * vec3(1.0, 0.72, 0.48), col + vec3(0.05, 0.05, 0.08), smoothstep(0.7, 1.5, doppler));
     float brightness = (pow(1.0 - t, 1.7) * 2.4 + 0.12) * boost * (0.7 + 0.6 * density);
     // Hot, sharp inner rim where the gas plunges toward the hole.
-    brightness += smoothstep(R_IN + 0.6, R_IN, r) * 1.4 * boost;
+    brightness += (1.0 - smoothstep(R_IN, R_IN + 0.6, r)) * 1.4 * boost;
 
     float alpha = clamp(density * edge * 1.7, 0.0, 0.97);
     return vec4(col * brightness, alpha);
@@ -116,7 +116,7 @@ export const blackHoleFragmentShader = /* glsl */ `
     float h = hash13(cell);
     if (h < 0.9967) return vec3(0.0);
     float d = length(fract(p) - 0.5);
-    float s = smoothstep(0.42, 0.0, d) * (h - 0.9967) / 0.0033;
+    float s = (1.0 - smoothstep(0.0, 0.42, d)) * (h - 0.9967) / 0.0033;
     vec3 tint = mix(vec3(0.93, 0.93, 0.96), vec3(1.0, 0.86, 0.6), step(0.9993, h));
     return tint * s * 1.6;
   }
@@ -167,7 +167,7 @@ export const blackHoleFragmentShader = /* glsl */ `
 
         // Thin glowing gas around the disk plane.
         float rr = length(pos.xz);
-        haze += dt * exp(-abs(pos.y) * 1.8) * smoothstep(R_OUT + 4.0, R_IN, rr) * smoothstep(R_IN * 0.85, R_IN * 1.3, rr);
+        haze += dt * exp(-abs(pos.y) * 1.8) * (1.0 - smoothstep(R_IN, R_OUT + 4.0, rr)) * smoothstep(R_IN * 0.85, R_IN * 1.3, rr);
 
         if (r < 1.0) { captured = true; break; }
         if (r > 40.0 && dot(pos, vel) > 0.0) break;
@@ -203,8 +203,8 @@ export const blackHoleFragmentShader = /* glsl */ `
     col = 1.0 - exp(-col * exposure);
 
     // Fade out toward the canvas edges so the scene has no visible border.
-    float fade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x)
-               * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+    float fade = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x))
+               * smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.84, 1.0, vUv.y));
     gl_FragColor = vec4(col, alpha) * fade;
   }
 `;
