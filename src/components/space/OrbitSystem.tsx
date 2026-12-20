@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -53,6 +55,7 @@ const CARD_GAP = 14;
 const EDGE = 8;
 
 export function OrbitSystem({ projects, centerHref }: OrbitSystemProps) {
+  const { lang, dict } = useI18n();
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -164,14 +167,14 @@ export function OrbitSystem({ projects, centerHref }: OrbitSystemProps) {
         />
       ))}
 
-      <Link href={centerHref} className="orbit-core" aria-label="Enter the project directory">
+      <Link href={centerHref} className="orbit-core" aria-label={dict.landing.enterLabel}>
         <BlackHole />
         <span className="orbit-core-label" aria-hidden="true">
-          Enter
+          {dict.landing.enterWord}
         </span>
       </Link>
 
-      <ul className="orbit-planets" aria-label="Projects in orbit">
+      <ul className="orbit-planets" aria-label={dict.landing.orbitList}>
         {placed.map(({ project, ring, angle }) => {
           const style = {
             "--ring-size": `${rings[ring].size}%`,
@@ -182,7 +185,7 @@ export function OrbitSystem({ projects, centerHref }: OrbitSystemProps) {
           return (
             <li key={project.slug} className="orbit-arm" style={style}>
               <Link
-                href={`/projects/${project.slug}`}
+                href={localizePath(lang, `/projects/${project.slug}`)}
                 className={isActive ? "orbit-planet is-active" : "orbit-planet"}
                 aria-label={project.name}
                 aria-describedby={isActive ? "orbit-card" : undefined}
@@ -244,8 +247,8 @@ export function OrbitSystem({ projects, centerHref }: OrbitSystemProps) {
               ))}
             </p>
           ) : null}
-          <Link href={`/projects/${activeProject.slug}`} className="orbit-card-link" tabIndex={-1}>
-            View project <span aria-hidden="true">→</span>
+          <Link href={localizePath(lang, `/projects/${activeProject.slug}`)} className="orbit-card-link" tabIndex={-1}>
+            {dict.landing.viewProject} <span aria-hidden="true">→</span>
           </Link>
         </div>
       ) : null}

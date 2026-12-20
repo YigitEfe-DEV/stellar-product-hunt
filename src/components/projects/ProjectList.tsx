@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/i18n/client";
 import type { Project } from "@/lib/projects/types";
 import { ProjectCard } from "./ProjectCard";
 
@@ -7,14 +10,15 @@ type ProjectListProps = {
 };
 
 export function ProjectList({ projects, onClearFilters }: ProjectListProps) {
+  const { dict } = useI18n();
   if (projects.length === 0) {
     return (
       <div className="empty-state">
-        <p className="empty-title">No projects match these filters.</p>
-        <p>Try a different name or category, or clear the filters to see every listing.</p>
+        <p className="empty-title">{dict.discover.emptyTitle}</p>
+        <p>{dict.discover.emptyBody}</p>
         {onClearFilters ? (
           <button type="button" className="button-secondary" onClick={onClearFilters}>
-            Clear filters
+            {dict.discover.clearFilters}
           </button>
         ) : null}
       </div>

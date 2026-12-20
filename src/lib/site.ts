@@ -1,4 +1,4 @@
-import { productName, productTagline } from "@/lib/brand";
+import { productName } from "@/lib/brand";
 
 // Site identity and canonical origin. SITE_URL is server-only; on Vercel the
 // production URL is used when it is not set. Without either, the site is
@@ -15,10 +15,7 @@ const configuredUrl = resolveSiteUrl();
 
 export const siteConfig = {
   name: productName,
-  title: `${productName} — ${productTagline}`,
-  description:
-    "A community directory of Stellar ecosystem projects and the builders behind them. " +
-    "Browse by category, upvote what you use and list your own project.",
+  // The localized title and description are in the dictionaries (meta.*).
   url: configuredUrl ?? "http://localhost:3000",
   indexable: configuredUrl !== null,
 };

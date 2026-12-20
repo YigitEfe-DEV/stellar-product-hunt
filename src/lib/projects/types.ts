@@ -17,11 +17,6 @@ export type ProjectCategoryId =
   | "analytics"
   | "education";
 
-export type ProjectCategory = {
-  id: ProjectCategoryId;
-  label: string;
-};
-
 // Stellar network features and standards a project builds on.
 export type StellarTechnologyId =
   | "soroban"
@@ -37,12 +32,6 @@ export type StellarTechnologyId =
   | "stellar-rpc"
   | "horizon"
   | "wallets-kit";
-
-export type ProjectTechnology = {
-  id: StellarTechnologyId;
-  label: string;
-  description: string;
-};
 
 export type ProjectImage = {
   // Absolute path under /public, an https URL, or a blob: URL for local

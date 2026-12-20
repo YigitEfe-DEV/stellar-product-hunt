@@ -2,21 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/i18n/client";
+import { localizePath, stripLocale } from "@/i18n/config";
 import { navLinks } from "./nav-links";
 
 function Links({ pathname }: { pathname: string | null }) {
+  const { lang, dict } = useI18n();
+  const path = pathname === null ? null : stripLocale(pathname);
   return (
     <>
       {navLinks.map((link) => {
-        const active = pathname !== null && link.matches(pathname);
+        const active = path !== null && link.matches(path);
         return (
           <Link
             key={link.href}
-            href={link.href}
+            href={localizePath(lang, link.href)}
             className={active ? "active" : undefined}
             aria-current={active ? "page" : undefined}
           >
-            {link.label}
+            {dict.nav[link.labelKey]}
           </Link>
         );
       })}

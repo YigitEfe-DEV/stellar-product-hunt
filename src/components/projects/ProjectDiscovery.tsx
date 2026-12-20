@@ -9,8 +9,10 @@ import {
   filterAndSortProjects,
   parseDiscoveryParams,
 } from "@/lib/projects/discovery";
-import type { DiscoveryParams, Project } from "@/lib/projects/types";
-import { pluralize } from "@/lib/utils";
+import { useI18n } from "@/i18n/client";
+import { plural } from "@/i18n/format";
+import { categoryLabel } from "@/lib/projects/catalog";
+import type { DiscoveryParams, Project, ProjectCategoryId } from "@/lib/projects/types";
 import { useUpvotes } from "@/lib/votes";
 import { ProjectFilters } from "./ProjectFilters";
 import { ProjectList } from "./ProjectList";
@@ -33,28 +35,33 @@ type DiscoveryViewProps = {
 // Filters, search, sort and the result list. State starts from the URL and
 // is written back with router.replace, so views can be shared.
 function DiscoveryView({ projects, initialParams, syncToUrl }: DiscoveryViewProps) {
+  const { lang, dict } = useI18n();
   const [params, setParams] = useState(initialParams);
   const { votesFor } = useUpvotes();
   const debouncedParams = useDebounced(params, 250);
+  const search = useMemo(
+    () => ({ lang, categoryLabel: (id: ProjectCategoryId) => categoryLabel(dict, id) }),
+    [lang, dict],
+  );
 
   useEffect(() => {
     syncToUrl?.(debouncedParams);
   }, [debouncedParams, syncToUrl]);
 
   const visible = useMemo(
-    () => filterAndSortProjects(projects, params, votesFor),
-    [projects, params, votesFor],
+    () => filterAndSortProjects(projects, params, votesFor, search),
+    [projects, params, votesFor, search],
   );
   // Chip counts follow the search, so they never contradict the results.
   const searchMatches = useMemo(
-    () => filterAndSortProjects(projects, { ...params, category: null }, votesFor),
-    [projects, params, votesFor],
+    () => filterAndSortProjects(projects, { ...params, category: null }, votesFor, search),
+    [projects, params, votesFor, search],
   );
   const categoryCounts = useMemo(() => countByCategory(searchMatches), [searchMatches]);
 
   const announced = useMemo(
-    () => filterAndSortProjects(projects, debouncedParams, votesFor).length,
-    [projects, debouncedParams, votesFor],
+    () => filterAndSortProjects(projects, debouncedParams, votesFor, search).length,
+    [projects, debouncedParams, votesFor, search],
   );
 
   const update = (patch: Partial<DiscoveryParams>) => setParams((current) => ({ ...current, ...patch }));
@@ -70,7 +77,7 @@ function DiscoveryView({ projects, initialParams, syncToUrl }: DiscoveryViewProp
         onSortChange={(sort) => update({ sort })}
       />
       <p className="result-count" aria-live="polite">
-        {pluralize(announced, "project")}
+        {plural(lang, announced, dict.discover.resultCount)}
       </p>
       <ProjectList
         projects={visible}

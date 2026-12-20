@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
 import { useEffect, useState } from "react";
 import { OrbitSystem, type OrbitProject } from "../OrbitSystem";
 
@@ -24,6 +26,7 @@ function hasWebGL() {
 type OrbitHeroProps = { projects: OrbitProject[]; centerHref: string };
 
 export function OrbitHero({ projects, centerHref }: OrbitHeroProps) {
+  const { lang, dict } = useI18n();
   const [mode, setMode] = useState<"pending" | "3d" | "flat">("pending");
 
   useEffect(() => {
@@ -39,13 +42,13 @@ export function OrbitHero({ projects, centerHref }: OrbitHeroProps) {
   // for visitors whose scripts have not run yet.
   return (
     <div className="orbit3d-stage orbit3d-loading">
-      <ul className="visually-hidden" aria-label="Projects in orbit">
+      <ul className="visually-hidden" aria-label={dict.landing.orbitList}>
         <li>
-          <Link href={centerHref}>Enter the project directory</Link>
+          <Link href={centerHref}>{dict.landing.enterLabel}</Link>
         </li>
         {projects.map((project) => (
           <li key={project.slug}>
-            <Link href={`/projects/${project.slug}`}>{project.name}</Link>
+            <Link href={localizePath(lang, `/projects/${project.slug}`)}>{project.name}</Link>
           </li>
         ))}
       </ul>

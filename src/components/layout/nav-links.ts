@@ -1,8 +1,10 @@
+// Main navigation. `href` is locale-free; `matches` receives a locale-free
+// pathname (see stripLocale) and `labelKey` points into dict.nav.
 export const navLinks = [
   {
     href: "/discover",
-    label: "Discover",
+    labelKey: "discover",
     matches: (path: string) => path.startsWith("/discover") || path.startsWith("/projects"),
   },
-  { href: "/submit", label: "Submit a project", matches: (path: string) => path.startsWith("/submit") },
-];
+  { href: "/submit", labelKey: "submit", matches: (path: string) => path.startsWith("/submit") },
+] as const;

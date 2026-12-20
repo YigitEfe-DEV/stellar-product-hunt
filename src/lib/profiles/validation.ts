@@ -1,6 +1,12 @@
 // Profile field rules shared by the edit form and the Server Action. The
 // database enforces the same rules (supabase/migrations/*_create_profiles.sql);
-// keep both in sync.
+// keep both in sync. Messages come from the active dictionary
+// (dict.profileMessages).
+
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
+
+type Messages = Dictionary["profileMessages"];
 
 export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_-]{1,28}[a-z0-9]$/;
 export const USERNAME_MIN = 3;
@@ -27,14 +33,12 @@ export type ProfileInput = {
   githubUrl: string | null;
 };
 
-export function validateUsername(value: string): string | null {
-  if (value.length < USERNAME_MIN) return `Use at least ${USERNAME_MIN} characters.`;
-  if (value.length > USERNAME_MAX) return `Use at most ${USERNAME_MAX} characters.`;
-  if (value !== value.toLowerCase()) return "Use lowercase letters only.";
-  if (!USERNAME_PATTERN.test(value)) {
-    return "Use letters, numbers, “-” and “_”, starting and ending with a letter or number.";
-  }
-  if (RESERVED_USERNAMES.has(value)) return "That username is reserved. Choose another.";
+export function validateUsername(value: string, m: Messages): string | null {
+  if (value.length < USERNAME_MIN) return format(m.minChars, { min: USERNAME_MIN });
+  if (value.length > USERNAME_MAX) return format(m.maxChars, { max: USERNAME_MAX });
+  if (value !== value.toLowerCase()) return m.lowercase;
+  if (!USERNAME_PATTERN.test(value)) return m.usernamePattern;
+  if (RESERVED_USERNAMES.has(value)) return m.usernameReserved;
   return null;
 }
 
@@ -44,7 +48,7 @@ function emptyToNull(value: string) {
 }
 
 // Accepts "example.com" or a full URL; stores an absolute http(s) URL.
-function normalizeWebsite(value: string): { value: string | null; error?: string } {
+function normalizeWebsite(value: string, m: Messages): { value: string | null; error?: string } {
   const raw = emptyToNull(value);
   if (!raw) return { value: null };
   const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
@@ -54,15 +58,15 @@ function normalizeWebsite(value: string): { value: string | null; error?: string
       throw new Error("invalid");
     }
     const normalized = url.toString().replace(/\/$/, "");
-    if (normalized.length > URL_MAX) return { value: null, error: "That link is too long." };
+    if (normalized.length > URL_MAX) return { value: null, error: m.linkTooLong };
     return { value: normalized };
   } catch {
-    return { value: null, error: "Enter a full web address, like https://example.com." };
+    return { value: null, error: m.websiteInvalid };
   }
 }
 
 // Accepts "octocat", "@octocat" or a github.com profile URL.
-function normalizeGithub(value: string): { value: string | null; error?: string } {
+function normalizeGithub(value: string, m: Messages): { value: string | null; error?: string } {
   const raw = emptyToNull(value);
   if (!raw) return { value: null };
   const login = raw
@@ -70,12 +74,15 @@ function normalizeGithub(value: string): { value: string | null; error?: string 
     .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
     .replace(/\/+$/, "");
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) {
-    return { value: null, error: "Enter a GitHub username or profile link, like github.com/octocat." };
+    return { value: null, error: m.githubInvalid };
   }
   return { value: `https://github.com/${login}` };
 }
 
-export function parseProfileForm(formData: FormData): { input: ProfileInput; errors: ProfileErrors } {
+export function parseProfileForm(
+  formData: FormData,
+  m: Messages,
+): { input: ProfileInput; errors: ProfileErrors } {
   const text = (name: string) => {
     const value = formData.get(name);
     return typeof value === "string" ? value : "";
@@ -85,15 +92,15 @@ export function parseProfileForm(formData: FormData): { input: ProfileInput; err
   const username = text("username").trim();
   const displayName = emptyToNull(text("displayName"));
   const bio = emptyToNull(text("bio").replace(/\r\n/g, "\n"));
-  const website = normalizeWebsite(text("websiteUrl"));
-  const github = normalizeGithub(text("githubUrl"));
+  const website = normalizeWebsite(text("websiteUrl"), m);
+  const github = normalizeGithub(text("githubUrl"), m);
 
-  const usernameError = validateUsername(username);
+  const usernameError = validateUsername(username, m);
   if (usernameError) errors.username = usernameError;
   if (displayName && displayName.length > DISPLAY_NAME_MAX) {
-    errors.displayName = `Use at most ${DISPLAY_NAME_MAX} characters.`;
+    errors.displayName = format(m.maxChars, { max: DISPLAY_NAME_MAX });
   }
-  if (bio && bio.length > BIO_MAX) errors.bio = `Use at most ${BIO_MAX} characters.`;
+  if (bio && bio.length > BIO_MAX) errors.bio = format(m.maxChars, { max: BIO_MAX });
   if (website.error) errors.websiteUrl = website.error;
   if (github.error) errors.githubUrl = github.error;
 

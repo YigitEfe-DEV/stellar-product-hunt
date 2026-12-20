@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { projectCategories, sortOptions } from "@/lib/projects/catalog";
+import { useI18n } from "@/i18n/client";
+import { categoryLabel, projectCategoryIds, sortOptionIds } from "@/lib/projects/catalog";
 import type { DiscoveryParams, ProjectCategoryId, SortOption } from "@/lib/projects/types";
 
 type ProjectFiltersProps = {
@@ -29,6 +30,10 @@ export function ProjectFilters({
   onSearchChange,
   onSortChange,
 }: ProjectFiltersProps) {
+  const { lang, dict } = useI18n();
+  const copy = dict.discover;
+  const sortLabels: Record<SortOption, string> = { top: copy.sortTop, name: copy.sortName };
+  const number = new Intl.NumberFormat(lang);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // "/" focuses search, unless the user is typing or holding a modifier.
@@ -45,29 +50,29 @@ export function ProjectFilters({
 
   // Only categories that have listings (or are selected) get a chip.
   const chips: { value: ProjectCategoryId | null; label: string; count: number }[] = [
-    { value: null, label: "All", count: total },
-    ...projectCategories
-      .map((category) => ({
-        value: category.id,
-        label: category.label,
-        count: categoryCounts.get(category.id) ?? 0,
+    { value: null, label: copy.all, count: total },
+    ...projectCategoryIds
+      .map((id) => ({
+        value: id,
+        label: categoryLabel(dict, id),
+        count: categoryCounts.get(id) ?? 0,
       }))
       .filter((chip) => chip.count > 0 || chip.value === params.category),
   ];
 
   return (
     <div className="toolbar">
-      <div className="chips" role="group" aria-label="Filter by category">
+      <div className="chips" role="group" aria-label={copy.filterLabel}>
         {chips.map((chip) => (
           <button
-            key={chip.label}
+            key={chip.value ?? "all"}
             type="button"
             className="chip"
             aria-pressed={params.category === chip.value}
             onClick={() => onCategoryChange(chip.value)}
           >
             {chip.label}
-            <span className="chip-count">{chip.count}</span>
+            <span className="chip-count">{number.format(chip.count)}</span>
           </button>
         ))}
       </div>
@@ -79,8 +84,8 @@ export function ProjectFilters({
             type="search"
             value={params.search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search projects"
-            aria-label="Search projects"
+            placeholder={copy.searchPlaceholder}
+            aria-label={copy.searchLabel}
             aria-keyshortcuts="/"
             maxLength={100}
           />
@@ -88,7 +93,7 @@ export function ProjectFilters({
             <button
               type="button"
               className="search-clear"
-              aria-label="Clear search"
+              aria-label={copy.clearSearch}
               onClick={() => {
                 onSearchChange("");
                 searchRef.current?.focus();
@@ -103,14 +108,14 @@ export function ProjectFilters({
           )}
         </div>
         <label className="sort">
-          <span className="visually-hidden">Sort projects</span>
+          <span className="visually-hidden">{copy.sortLabel}</span>
           <select
             value={params.sort}
             onChange={(event) => onSortChange(event.target.value as SortOption)}
           >
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            {sortOptionIds.map((option) => (
+              <option key={option} value={option}>
+                {sortLabels[option]}
               </option>
             ))}
           </select>

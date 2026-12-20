@@ -1,15 +1,19 @@
 "use client";
 
 import { useActionState } from "react";
+import { useI18n } from "@/i18n/client";
 import { signUp, type AuthFormState } from "@/lib/auth/actions";
 import { FormMessage } from "./FormMessage";
 import { GitHubButton } from "./GitHubButton";
+import { LocaleField } from "./LocaleField";
 import { SubmitButton } from "./SubmitButton";
 import { useAuthParams } from "./useAuthParams";
 
 const initialState: AuthFormState = {};
 
 export function SignupForm() {
+  const { dict } = useI18n();
+  const copy = dict.auth.form;
   const { next, redirectError } = useAuthParams();
   const [state, formAction] = useActionState(signUp, initialState);
 
@@ -17,24 +21,23 @@ export function SignupForm() {
     return (
       <div className="auth-form">
         <FormMessage success={state.success} />
-        <p className="auth-note">
-          Didn’t get it? Check your spam folder, or log in to request a new link.
-        </p>
+        <p className="auth-note">{copy.checkSpam}</p>
       </div>
     );
   }
 
   return (
     <>
-      <GitHubButton next={next} label="Sign up with GitHub" />
+      <GitHubButton next={next} label={copy.signUpWithGithub} />
       <div className="auth-divider">
-        <span>or with email</span>
+        <span>{copy.orWithEmail}</span>
       </div>
       <form action={formAction} className="auth-form">
         <input type="hidden" name="next" value={next} />
+        <LocaleField />
         <FormMessage error={state.error ?? redirectError ?? undefined} />
         <label className="field">
-          <span>Email</span>
+          <span>{copy.email}</span>
           <input
             name="email"
             type="email"
@@ -44,7 +47,7 @@ export function SignupForm() {
           />
         </label>
         <label className="field">
-          <span>Password</span>
+          <span>{copy.password}</span>
           <input
             name="password"
             type="password"
@@ -53,9 +56,9 @@ export function SignupForm() {
             required
             aria-describedby="password-hint"
           />
-          <small id="password-hint">At least 8 characters.</small>
+          <small id="password-hint">{copy.passwordHint}</small>
         </label>
-        <SubmitButton label="Create account" pendingLabel="Creating account" />
+        <SubmitButton label={copy.createAccount} pendingLabel={copy.creatingAccount} />
       </form>
     </>
   );

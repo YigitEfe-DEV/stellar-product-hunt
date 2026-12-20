@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { localizePath } from "@/i18n/config";
+import { getI18n } from "@/i18n/server";
 import { signOut } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/user";
 import { AccountMenu } from "./AccountMenu";
@@ -7,16 +9,17 @@ import { UserAvatar } from "./UserAvatar";
 // Session-aware header actions. Rendered inside <Suspense> because it reads
 // request cookies; the rest of the page can still be prerendered.
 export async function HeaderAuth({ variant }: { variant: "desktop" | "mobile" }) {
+  const { lang, dict } = await getI18n();
   const user = await getCurrentUser();
 
   if (!user) {
     return (
       <>
-        <Link className="text-button" href="/login">
-          Log in
+        <Link className="text-button" href={localizePath(lang, "/login")}>
+          {dict.nav.logIn}
         </Link>
-        <Link className="button button-small" href="/signup">
-          Create account
+        <Link className="button button-small" href={localizePath(lang, "/signup")}>
+          {dict.nav.createAccount}
         </Link>
       </>
     );
@@ -27,15 +30,16 @@ export async function HeaderAuth({ variant }: { variant: "desktop" | "mobile" })
   return (
     <div className="mobile-account">
       <Link
-        href={user.username ? `/u/${user.username}` : "/settings/profile"}
+        href={localizePath(lang, user.username ? `/u/${user.username}` : "/settings/profile")}
         className="mobile-identity"
       >
-        <UserAvatar user={user} />
+        <UserAvatar user={user} lang={lang} />
         <span>{user.name ?? (user.username ? `@${user.username}` : user.email)}</span>
       </Link>
       <form action={signOut}>
+        <input type="hidden" name="lang" value={lang} />
         <button type="submit" className="text-button">
-          Log out
+          {dict.nav.logOut}
         </button>
       </form>
     </div>

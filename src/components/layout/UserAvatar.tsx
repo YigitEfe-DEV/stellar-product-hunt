@@ -6,13 +6,16 @@ type AvatarSubject = {
   avatarUrl: string | null;
 };
 
-function initials({ name, email }: AvatarSubject) {
+// Uppercased with the page locale, so "ilker" becomes "İ" on /tr.
+function initials({ name, email }: AvatarSubject, lang: string) {
   const source = name ?? email ?? "?";
   const parts = source.split(/[\s@._-]+/).filter(Boolean);
-  return (parts[0]?.[0] ?? "?").concat(parts[1]?.[0] ?? "").toUpperCase();
+  return (parts[0]?.[0] ?? "?").concat(parts[1]?.[0] ?? "").toLocaleUpperCase(lang);
 }
 
-export function UserAvatar({ user, size = 32 }: { user: AvatarSubject; size?: number }) {
+type UserAvatarProps = { user: AvatarSubject; size?: number; lang: string };
+
+export function UserAvatar({ user, size = 32, lang }: UserAvatarProps) {
   const style = { width: size, height: size, fontSize: Math.round(size * 0.36) };
   if (user.avatarUrl) {
     return (
@@ -29,7 +32,7 @@ export function UserAvatar({ user, size = 32 }: { user: AvatarSubject; size?: nu
   }
   return (
     <span className="avatar avatar-initials" style={style} aria-hidden="true">
-      {initials(user)}
+      {initials(user, lang)}
     </span>
   );
 }

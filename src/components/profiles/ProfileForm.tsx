@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { FormMessage } from "@/components/auth/FormMessage";
+import { LocaleField } from "@/components/auth/LocaleField";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
+import { format } from "@/i18n/format";
 import { updateProfile, type ProfileFormState } from "@/lib/profiles/actions";
 import {
   BIO_MAX,
@@ -53,6 +57,8 @@ function Field({ name, label, hint, error, children }: FieldProps) {
 }
 
 export function ProfileForm({ initial }: { initial: ProfileInput }) {
+  const { lang, dict } = useI18n();
+  const copy = dict.profileForm;
   const [state, formAction] = useActionState<ProfileFormState, FormData>(updateProfile, {});
   const values = state.values ?? initial;
   const [username, setUsername] = useState(values.username);
@@ -60,30 +66,28 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
   const [touched, setTouched] = useState(false);
 
   // Live check after the first edit; the server repeats it on save.
-  const usernameError = state.errors?.username ?? (touched ? validateUsername(username) : null);
+  const usernameError = state.errors?.username ?? (touched ? validateUsername(username, dict.profileMessages) : null);
   const saved = state.success ? state.values?.username ?? username : null;
 
   return (
     <form action={formAction} className="profile-form" noValidate>
+      <LocaleField />
       <FormMessage error={state.error} success={state.success} />
       {saved ? (
         <p className="auth-note">
-          <Link href={`/u/${saved}`} className="field-link">
-            View your public profile
+          <Link href={localizePath(lang, `/u/${saved}`)} className="field-link">
+            {copy.viewPublicProfile}
           </Link>
         </p>
       ) : null}
 
       <Field
         name="username"
-        label="Username"
+        label={copy.username}
         error={usernameError ?? undefined}
-        hint={
-          <>
-            Your profile address: /u/{username || "username"}. Lowercase letters, numbers, “-”
-            and “_”.
-          </>
-        }
+        hint={format(copy.usernameHint, {
+          path: localizePath(lang, `/u/${username || copy.usernamePlaceholder}`),
+        })}
       >
         {(props) => (
           <input
@@ -91,6 +95,8 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
             value={username}
             onChange={(event) => {
               setTouched(true);
+              // ASCII-only usernames: plain toLowerCase, so "I" becomes "i"
+              // (not the Turkish dotless "ı") in every locale.
               setUsername(event.target.value.toLowerCase());
             }}
             autoComplete="username"
@@ -102,7 +108,12 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
         )}
       </Field>
 
-      <Field name="displayName" label="Display name" error={state.errors?.displayName} hint="Optional. Shown instead of your username.">
+      <Field
+        name="displayName"
+        label={copy.displayName}
+        error={state.errors?.displayName}
+        hint={copy.displayNameHint}
+      >
         {(props) => (
           <input
             {...props}
@@ -115,9 +126,9 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
 
       <Field
         name="bio"
-        label="Bio"
+        label={copy.bio}
         error={state.errors?.bio}
-        hint={`${bio.length} / ${BIO_MAX} characters. What you build and what you’re interested in.`}
+        hint={format(copy.bioHint, { count: bio.length, max: BIO_MAX })}
       >
         {(props) => (
           <textarea
@@ -130,7 +141,12 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
         )}
       </Field>
 
-      <Field name="websiteUrl" label="Website" error={state.errors?.websiteUrl} hint="Optional, like example.com.">
+      <Field
+        name="websiteUrl"
+        label={copy.website}
+        error={state.errors?.websiteUrl}
+        hint={copy.websiteHint}
+      >
         {(props) => (
           <input
             {...props}
@@ -143,7 +159,12 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
         )}
       </Field>
 
-      <Field name="githubUrl" label="GitHub" error={state.errors?.githubUrl} hint="Optional. Your GitHub username or profile link.">
+      <Field
+        name="githubUrl"
+        label={copy.github}
+        error={state.errors?.githubUrl}
+        hint={copy.githubHint}
+      >
         {(props) => (
           <input
             {...props}
@@ -156,7 +177,7 @@ export function ProfileForm({ initial }: { initial: ProfileInput }) {
       </Field>
 
       <div className="form-actions">
-        <SubmitButton label="Save profile" pendingLabel="Saving" />
+        <SubmitButton label={copy.save} pendingLabel={copy.saving} />
       </div>
     </form>
   );

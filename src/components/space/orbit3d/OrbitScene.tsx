@@ -7,6 +7,8 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import Link from "next/link";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, MutableRefObject, PointerEvent } from "react";
 import * as THREE from "three";
@@ -610,6 +612,7 @@ type OrbitSceneProps = {
 };
 
 export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
+  const { lang, dict } = useI18n();
   const [compact] = useState(() => window.innerWidth < 600);
   const orbits = useMemo(() => buildOrbits(projects.length, compact), [projects.length, compact]);
 
@@ -749,7 +752,7 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
       <Link
         href={centerHref}
         className="orbit3d-core"
-        aria-label="Enter the project directory"
+        aria-label={dict.landing.enterLabel}
         ref={(el) => {
           overlay.current.core = el;
         }}
@@ -769,18 +772,18 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
         <span className="orbit3d-pulse" aria-hidden="true" />
         <span className="orbit3d-pulse orbit3d-pulse-late" aria-hidden="true" />
         <span className="orbit3d-enter" aria-hidden="true">
-          <span className="orbit3d-enter-word">Enter</span>
+          <span className="orbit3d-enter-word">{dict.landing.enterWord}</span>
           <span className="orbit3d-enter-sub">
-            the directory <span className="orbit3d-enter-arrow">→</span>
+            {dict.landing.enterSub} <span className="orbit3d-enter-arrow">→</span>
           </span>
         </span>
       </Link>
 
-      <ul className="orbit3d-links" aria-label="Projects in orbit">
+      <ul className="orbit3d-links" aria-label={dict.landing.orbitList}>
         {projects.map((project, i) => (
           <li key={project.slug}>
             <Link
-              href={`/projects/${project.slug}`}
+              href={localizePath(lang, `/projects/${project.slug}`)}
               className={active === i ? "orbit3d-cube is-active" : "orbit3d-cube"}
               aria-label={project.name}
               aria-describedby={active === i ? "orbit-card" : undefined}
@@ -844,8 +847,8 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
               ))}
             </p>
           ) : null}
-          <Link href={`/projects/${activeProject.slug}`} className="orbit-card-link" tabIndex={-1}>
-            View project <span aria-hidden="true">→</span>
+          <Link href={localizePath(lang, `/projects/${activeProject.slug}`)} className="orbit-card-link" tabIndex={-1}>
+            {dict.landing.viewProject} <span aria-hidden="true">→</span>
           </Link>
         </div>
       ) : null}
