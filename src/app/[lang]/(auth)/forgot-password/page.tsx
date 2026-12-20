@@ -12,6 +12,17 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.auth.forgot.metaTitle,
     alternates: localeAlternates(lang, "/forgot-password"),
     robots: { index: false, follow: true },
+    openGraph: {
+      title: dict.auth.forgot.metaTitle,
+      description: dict.meta.description,
+      url: localeAlternates(lang, "/forgot-password").canonical,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.auth.forgot.metaTitle,
+      description: dict.meta.description,
+    },
   };
 }
 

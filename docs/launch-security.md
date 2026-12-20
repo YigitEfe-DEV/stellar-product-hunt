@@ -30,3 +30,19 @@ hash-based CSP or a rendering model that supports per-request nonces.
   element.
 - `/api/health` reports process-level availability only and performs no DB or
   Supabase request.
+
+## Indexing and canonical URLs
+
+`SITE_URL` sets the canonical origin. If it is absent, the production
+`VERCEL_PROJECT_PRODUCTION_URL` is used with HTTPS. If both are absent, metadata
+uses a localhost fallback and the whole site is marked `noindex`; this prevents
+local and preview builds from entering search results. Set `SITE_URL` to the
+public production origin when deploying outside Vercel or when that fallback
+does not match the public domain.
+
+English and Turkish pages emit canonical URLs and `en`, `tr`, and `x-default`
+alternates. Seed project detail pages are `noindex,follow` because they contain
+short directory seed content awaiting team-submitted details. They are omitted
+from the sitemap, while the searchable home and discovery pages remain listed.
+This keeps seed pages out of search results without blocking crawlers from
+following their links.

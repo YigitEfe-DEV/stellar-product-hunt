@@ -14,7 +14,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const { lang, dict } = await getI18n();
   return {
     title: dict.discover.metaTitle,
+    description: dict.meta.description,
     alternates: localeAlternates(lang, "/discover"),
+    openGraph: {
+      title: dict.discover.metaTitle,
+      description: dict.meta.description,
+      url: localeAlternates(lang, "/discover").canonical,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.discover.metaTitle,
+      description: dict.meta.description,
+    },
   };
 }
 

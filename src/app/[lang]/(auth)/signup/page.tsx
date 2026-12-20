@@ -12,6 +12,17 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.auth.signup.metaTitle,
     alternates: localeAlternates(lang, "/signup"),
     robots: { index: false, follow: true },
+    openGraph: {
+      title: dict.auth.signup.metaTitle,
+      description: dict.meta.description,
+      url: localeAlternates(lang, "/signup").canonical,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.auth.signup.metaTitle,
+      description: dict.meta.description,
+    },
   };
 }
 

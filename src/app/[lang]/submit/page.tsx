@@ -14,6 +14,17 @@ export async function generateMetadata(): Promise<Metadata> {
     description: dict.submit.metaDescription,
     alternates: localeAlternates(lang, "/submit"),
     robots: { index: false, follow: true },
+    openGraph: {
+      title: dict.submit.metaTitle,
+      description: dict.submit.metaDescription,
+      url: localeAlternates(lang, "/submit").canonical,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.submit.metaTitle,
+      description: dict.submit.metaDescription,
+    },
   };
 }
 

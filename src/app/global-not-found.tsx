@@ -19,6 +19,17 @@ const serif = Newsreader({
 
 export const metadata: Metadata = {
   title: `${getDictionary("en").notFound.metaTitle} · ${productName}`,
+  description: getDictionary("en").notFound.body,
+  openGraph: {
+    type: "website",
+    title: `${getDictionary("en").notFound.metaTitle} · ${productName}`,
+    description: getDictionary("en").notFound.body,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${getDictionary("en").notFound.metaTitle} · ${productName}`,
+    description: getDictionary("en").notFound.body,
+  },
   robots: { index: false, follow: true },
 };
 

@@ -28,7 +28,18 @@ export async function generateMetadata({
     // Profiles stay out of search results until members can choose to be
     // listed; links on them are still followed.
     robots: { index: false, follow: true },
-    openGraph: { type: "profile", title: name, description: profile.bio ?? undefined },
+    openGraph: {
+      type: "profile",
+      title: name,
+      description: profile.bio ?? undefined,
+      url: localeAlternates(lang, `/u/${profile.username}`).canonical,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${name} (@${profile.username})`,
+      description:
+        profile.bio ?? format(dict.profile.descriptionFallback, { name, product: productName }),
+    },
   };
 }
 
