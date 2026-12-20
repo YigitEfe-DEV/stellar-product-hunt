@@ -109,6 +109,10 @@ export const tr: Dictionary = {
     upvote: "Oy ver",
     upvoteNote: "Oylama, kayıt yayımlandıktan sonra açılır",
     imageCredit: "Görsel: {credit}",
+    imageCredits: {
+      "Official website": "Resmi web sitesi",
+      "Official brand assets": "Resmi marka görselleri",
+    },
     detailsLabel: "Proje ayrıntıları",
     keyFacts: "Temel bilgiler",
     status: "Durum",

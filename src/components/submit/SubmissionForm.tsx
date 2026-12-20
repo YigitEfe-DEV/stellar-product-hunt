@@ -66,6 +66,10 @@ export function SubmissionForm({ existingSlugs }: Props) {
     [manualSlug, setManualSlug] = useState(false),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [touched, setTouched] = useState<Record<string, boolean>>({}),
+    [announcement, setAnnouncement] = useState({ key: "", text: "" }),
+    // The error summary appears after a preview attempt; until then each
+    // field shows its own error when the reader leaves it.
+    [attempted, setAttempted] = useState(false),
     [tags, setTags] = useState(""),
     [logo, setLogo] = useState<Upload>(null),
     [cover, setCover] = useState<Upload>(null),
@@ -92,6 +96,15 @@ export function SubmissionForm({ existingSlugs }: Props) {
     setValues((v) => ({ ...v, [key]: value }));
   const check = (key: string) => {
     const next = validate(values);
+    // Before a preview attempt there is no role=alert summary, so a field
+    // that becomes invalid on blur is announced through the polite live
+    // region. After an attempt the summary does the announcing.
+    const message = next[key] ?? "";
+    if (!attempted && message && message !== errors[key]) {
+      setAnnouncement({ key, text: message });
+    } else if (!message) {
+      setAnnouncement((a) => (a.key === key ? { key: "", text: "" } : a));
+    }
     setErrors((e) => ({ ...e, [key]: next[key] ?? "" }));
     setTouched((t) => ({ ...t, [key]: true }));
   };
@@ -151,6 +164,8 @@ export function SubmissionForm({ existingSlugs }: Props) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = validate(values);
+    setAttempted(true);
+    setAnnouncement({ key: "", text: "" });
     setErrors(next as Record<string, string>);
     setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
     if (Object.values(next).some(Boolean)) {
@@ -223,6 +238,8 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 setValues(blank);
                 setErrors({});
                 setTouched({});
+                setAttempted(false);
+                setAnnouncement({ key: "", text: "" });
                 setTags("");
                 setManualSlug(false);
                 setPreview(null);
@@ -237,11 +254,14 @@ export function SubmissionForm({ existingSlugs }: Props) {
   return (
     <div className="submit-layout">
       <form className="submission-form" noValidate onSubmit={submit}>
+        <div className="visually-hidden" aria-live="polite">
+          {announcement.text}
+        </div>
         <div className="notice submit-preview-notice">
           <b>{copy.previewModeTitle}</b>
           {copy.previewModeBody}
         </div>
-        {Object.values(errors).some(Boolean) && Object.values(touched).some(Boolean) ? (
+        {attempted && Object.values(errors).some(Boolean) ? (
           <div className="form-error submit-summary" role="alert" ref={firstInvalid} tabIndex={-1}>
             <b>{copy.summaryTitle}</b>
             <ul>
@@ -357,13 +377,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                   name="status"
                   value={s.id}
                   checked={values.status === s.id}
-                  onBlur={() => {
-                    setTouched((t) => ({ ...t, status: true }));
-                    setErrors((e) => ({
-                      ...e,
-                      status: validate(values).status ?? "",
-                    }));
-                  }}
+                  onBlur={() => check("status")}
                   onChange={() => set("status", s.id)}
                 />
                 <span>

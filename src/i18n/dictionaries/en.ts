@@ -115,6 +115,12 @@ export const en = {
     upvote: "Upvote",
     upvoteNote: "Upvotes open after publishing",
     imageCredit: "Image: {credit}",
+    // Translations of the credit strings used in the seed data; any other
+    // credit is shown as written.
+    imageCredits: {
+      "Official website": "Official website",
+      "Official brand assets": "Official brand assets",
+    } as Record<string, string>,
     detailsLabel: "Project details",
     keyFacts: "Key facts",
     status: "Status",

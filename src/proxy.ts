@@ -8,6 +8,7 @@ import {
   type Locale,
 } from "@/i18n/config";
 import { knownProjectSlugs } from "@/lib/projects/repository";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // The directory moved from / to /discover. Shared links with discovery
@@ -44,7 +45,7 @@ export async function proxy(request: NextRequest) {
     if (path === "/" && discoveryParams.some((key) => searchParams.has(key))) {
       return redirectToDiscover(request, lang);
     }
-    if (isUnknownProject(path)) return notFound(request, lang, path);
+    if (isUnknownProject(path) || isUnknownProfile(path)) return notFound(request, lang, path);
     return withSession(request, lang, path, () => NextResponse.next({ request }));
   }
 
@@ -66,7 +67,9 @@ export async function proxy(request: NextRequest) {
   }
 
   if (hasDiscoveryParams) return redirectToDiscover(request, defaultLocale);
-  if (isUnknownProject(pathname)) return notFound(request, defaultLocale, pathname);
+  if (isUnknownProject(pathname) || isUnknownProfile(pathname)) {
+    return notFound(request, defaultLocale, pathname);
+  }
 
   const internal = request.nextUrl.clone();
   internal.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
@@ -110,6 +113,13 @@ function isUnknownProject(path: string) {
   } catch {
     return true; // malformed escape: no project can have this slug
   }
+}
+
+// /u/<username> when no profile can exist: without Supabase there are no
+// profiles. With Supabase the page looks the profile up and an unknown name
+// renders the not-found page with a 200 and noindex (to be revisited in SP-1).
+function isUnknownProfile(path: string) {
+  return /^\/u\/[^/]+\/?$/.test(path) && !isSupabaseConfigured();
 }
 
 // Rewrite to a path no route matches, so the localized not-found page
