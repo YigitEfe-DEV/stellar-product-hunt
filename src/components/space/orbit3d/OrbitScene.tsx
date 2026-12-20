@@ -260,7 +260,9 @@ function ProjectCubes({
       textures.map(
         (texture) =>
           new THREE.MeshPhysicalMaterial({
-            map: texture ?? undefined,
+            // Only set the maps when there is a texture: three.js warns about
+            // an undefined map, and cubes without a logo stay plain.
+            ...(texture ? { map: texture, emissiveMap: texture } : {}),
             color: texture ? "#ffffff" : "#393E46",
             roughness: 0.4,
             metalness: 0.02,
@@ -268,7 +270,6 @@ function ProjectCubes({
             clearcoatRoughness: 0.22,
             envMapIntensity: 0.3,
             emissive: new THREE.Color("#ffffff"),
-            emissiveMap: texture ?? undefined,
             emissiveIntensity: 0.1,
           }),
       ),
