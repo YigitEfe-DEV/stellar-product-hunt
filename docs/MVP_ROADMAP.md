@@ -50,6 +50,8 @@
 **Deliverables:** Project discussions and builder identity links.
 
 ## 8. Ambassador Verification
+**Status:** Implemented. Migration `supabase/migrations/20261220170000_create_ambassador_verification.sql` adds non-user-writable `profiles.role` and `profiles.is_ambassador`, `private.is_admin()`, and `public.ambassador_applications` with partial unique pending-application constraint, admin-only review RLS, and audit/badge-grant triggers. Builders can apply and check status at `/ambassador`; the verified Stellar Ambassador badge appears on `/u/<username>` and comments only after administrator approval.
+
 **Tasks:** Define ambassador application data and status workflow; build application form and applicant status view; restrict decisions to administrators; display a special badge only after approval.
 
 **Deliverables:** Separate manual ambassador review workflow and verified profile badge.

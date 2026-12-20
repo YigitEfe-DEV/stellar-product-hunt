@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AmbassadorBadge } from "@/components/ambassador/AmbassadorBadge";
 import { UserAvatar } from "@/components/layout/UserAvatar";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { Icon } from "@/components/ui/Icon";
@@ -87,7 +88,12 @@ async function ProfileContent({ params }: { params: PageProps<"/[lang]/u/[userna
         <UserAvatar user={{ name, avatarUrl: profile.avatar_url }} size={96} lang={lang} />
         <div className="profile-heading">
           <h1>{name}</h1>
-          <p className="profile-handle">@{profile.username}</p>
+          <div className="profile-handle-row">
+            <p className="profile-handle">@{profile.username}</p>
+            {profile.is_ambassador ? (
+              <AmbassadorBadge label={dict.ambassador.badgeLabel} size="sm" />
+            ) : null}
+          </div>
           {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
           <ul className="profile-facts">
             {profile.website_url ? (

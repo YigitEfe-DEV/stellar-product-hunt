@@ -12,6 +12,8 @@ export type SessionUser = {
   avatarUrl: string | null;
   // Null when the profile row is missing (migration not applied yet).
   username: string | null;
+  role: "member" | "admin";
+  isAmbassador: boolean;
 };
 
 // The signed-in user for the current request, or null. Cached per request so
@@ -30,12 +32,32 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const text = (value: unknown) => (typeof value === "string" && value ? value : null);
 
   // The profile is the source of truth for public identity; auth metadata
-  // is the fallback until the profile exists.
-  const { data: profile } = await supabase
+  // is the fallback until the profile exists. Gracefully fall back if the
+  // Phase 8 ambassador/role columns haven't been migrated yet (42703).
+  let profile: {
+    username: string;
+    display_name: string | null;
+    avatar_url: string | null;
+    role?: "member" | "admin";
+    is_ambassador?: boolean;
+  } | null = null;
+
+  const fullProfile = await supabase
     .from("profiles")
-    .select("username, display_name, avatar_url")
+    .select("username, display_name, avatar_url, role, is_ambassador")
     .eq("id", claims.sub)
     .maybeSingle();
+
+  if (fullProfile.error?.code === "42703") {
+    const basicProfile = await supabase
+      .from("profiles")
+      .select("username, display_name, avatar_url")
+      .eq("id", claims.sub)
+      .maybeSingle();
+    profile = basicProfile.data;
+  } else {
+    profile = fullProfile.data;
+  }
 
   return {
     id: claims.sub,
@@ -47,5 +69,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
       text(metadata.user_name),
     avatarUrl: profile?.avatar_url ?? text(metadata.avatar_url),
     username: profile?.username ?? null,
+    role: profile?.role === "admin" ? "admin" : "member",
+    isAmbassador: Boolean(profile?.is_ambassador),
   };
 });
