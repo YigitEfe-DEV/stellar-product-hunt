@@ -188,7 +188,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
         <h2 ref={previewHeading} tabIndex={-1}>
           Your project listing preview
         </h2>
-        <ProjectShowcase project={preview} preview />
+        <ProjectShowcase project={preview} related={[]} preview />
         <div className="submit-preview-actions">
           <button className="button-secondary" type="button" onClick={() => setPreview(null)}>
             Edit details

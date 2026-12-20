@@ -68,6 +68,10 @@ export function statusLabel(id: ProjectStatus) {
   return statusById.get(id)?.label ?? id;
 }
 
+export function statusDescription(id: ProjectStatus) {
+  return statusById.get(id)?.description ?? "";
+}
+
 export function getTechnology(id: StellarTechnologyId) {
   return technologyById.get(id);
 }

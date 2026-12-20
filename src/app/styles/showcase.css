@@ -30,10 +30,37 @@
 }
 
 /* --------------------------------------------------------------------------
-   Page shell
+   Page shell and breadcrumb: All projects / Category / Project
    -------------------------------------------------------------------------- */
 .showcase-page {
   padding-bottom: 96px;
+}
+.breadcrumb-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.breadcrumb-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.breadcrumb-list li + li::before {
+  content: "/";
+  color: var(--border-control);
+}
+.breadcrumb-list [aria-current="page"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
 }
 
 /* --------------------------------------------------------------------------
@@ -66,17 +93,23 @@
   font-size: var(--text-lg);
   line-height: 1.55;
 }
-.showcase-facts {
+.showcase-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
+  gap: 8px 16px;
   margin-top: 16px;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
-.showcase-facts .status {
+.showcase-meta .status {
   font-size: var(--text-sm);
+}
+.showcase-meta-tech {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-xs);
 }
 .showcase-actions {
   display: flex;
@@ -92,13 +125,16 @@
 }
 
 /* --------------------------------------------------------------------------
-   Cover: 16:9 frame reserves its space before the image loads.
+   Cover: 16:9 frame reserves its space before the image loads. The width
+   cap keeps it under 60% of the viewport height, so it never pushes the
+   page far below the header, and the image is never cropped.
    -------------------------------------------------------------------------- */
 .showcase-cover {
   margin: 0 0 8px;
 }
 .showcase-cover-frame {
   position: relative;
+  max-width: calc(60vh * 16 / 9);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--surface-raised);
@@ -115,14 +151,32 @@
 }
 
 /* --------------------------------------------------------------------------
-   Body: story column and a details rail
+   Body: story column and a rail (key facts and links, then team). The DOM
+   order is facts, story, team; areas place facts and team in the rail.
    -------------------------------------------------------------------------- */
 .showcase-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 72px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "main facts"
+    "main team";
+  column-gap: 72px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+}
+.showcase-main {
+  grid-area: main;
+  min-width: 0;
+}
+.showcase-rail-facts {
+  grid-area: facts;
+  padding-top: 36px;
+}
+.showcase-rail-team {
+  grid-area: team;
+  align-self: start;
+  padding-top: 36px;
 }
 .showcase-section {
   padding: 36px 0 8px;
@@ -131,25 +185,25 @@
   margin-top: 12px;
   border-top: 1px solid var(--border);
 }
-.showcase .showcase-section .showcase-heading {
+.showcase .showcase-heading {
   margin: 0 0 18px;
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.15;
   color: var(--text);
 }
 .showcase-prose {
   display: grid;
   gap: 18px;
-  max-width: 66ch;
+  max-width: 65ch;
   font-size: var(--text-lg);
-  line-height: 1.7;
+  line-height: 1.65;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .showcase .notice {
-  max-width: 66ch;
+  max-width: 65ch;
 }
 .showcase-empty {
   color: var(--text-muted);
@@ -194,20 +248,29 @@
 }
 
 /* --------------------------------------------------------------------------
-   Details rail: links, team, facts. Plain rules, no boxes.
+   Rail: key facts, links by intent, team. Plain rules, no boxes.
    -------------------------------------------------------------------------- */
-.showcase-aside {
-  padding-top: 36px;
-}
 .showcase-aside-section + .showcase-aside-section {
   margin-top: 36px;
 }
-.showcase .showcase-aside .showcase-heading {
+.showcase .showcase-rail-heading {
   margin: 0 0 10px;
   font-family: var(--font-sans);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.showcase-link-group + .showcase-link-group {
+  margin-top: 18px;
+}
+.showcase .showcase-link-group-label {
+  margin: 0 0 4px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
 }
 .showcase-links,
 .showcase-team {
@@ -264,13 +327,15 @@
   font-weight: 600;
 }
 .showcase-member a,
-.showcase-member-url {
+.showcase-member-url,
+.showcase-detail-link {
   text-decoration: underline;
   text-decoration-color: var(--border-control);
   text-underline-offset: 3px;
 }
 .showcase-member a:hover,
-.showcase-member-url:hover {
+.showcase-member-url:hover,
+.showcase-detail-link:hover {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
@@ -286,24 +351,70 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+
+/* Key facts: label above value, so long values (status notes) wrap cleanly */
 .showcase-details {
   margin: 0;
   border-top: 1px solid var(--border);
 }
 .showcase-details div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  display: grid;
+  gap: 2px;
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-sm);
 }
 .showcase-details dt {
   color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 .showcase-details dd {
+  display: grid;
+  gap: 2px;
   margin: 0;
-  text-align: right;
+  line-height: 1.5;
+}
+.showcase-detail-value {
+  font-weight: 600;
+}
+.showcase-detail-note {
+  color: var(--text-muted);
+}
+.showcase-detail-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Related: more projects in the same category
+   -------------------------------------------------------------------------- */
+.showcase-related {
+  margin-top: 64px;
+  padding-top: 36px;
+  border-top: 1px solid var(--border);
+}
+.showcase-related-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.showcase .showcase-related-head .showcase-heading {
+  margin-bottom: 0;
+}
+.showcase-related-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.showcase-related-all:hover {
+  color: var(--accent);
 }
 
 /* --------------------------------------------------------------------------
@@ -311,7 +422,7 @@
    -------------------------------------------------------------------------- */
 @media (min-width: 1600px) {
   .showcase-body {
-    gap: 96px;
+    column-gap: 96px;
   }
 }
 
@@ -323,51 +434,82 @@
     grid-column: 1 / -1;
     padding-top: 0;
   }
+  /* One column in DOM order: key facts and links first, then the story,
+     then the team. */
   .showcase-body {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "facts"
+      "main"
+      "team";
   }
-  .showcase-aside {
+  .showcase-rail-facts {
+    padding: 28px 0 8px;
+  }
+  .showcase-main {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+  .showcase-rail-team {
+    margin-top: 28px;
     padding-top: 28px;
     border-top: 1px solid var(--border);
   }
 }
 
 @media (max-width: 760px) {
+  .breadcrumb-list a {
+    min-height: var(--control-height);
+  }
+  /* The mark sits inline with the title; summary, meta and actions run
+     full width below. */
   .showcase .showcase-header {
-    gap: 16px 18px;
-    padding: 20px 0 28px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px 16px;
+    align-items: center;
+    padding: 16px 0 28px;
+  }
+  .showcase .showcase-identity {
+    display: contents;
+  }
+  .showcase-summary,
+  .showcase-meta {
+    grid-column: 1 / -1;
+    margin-top: 0;
   }
   .showcase .project-mark-lg {
-    width: 64px;
-    height: 64px;
-    font-size: 28px;
+    width: 56px;
+    height: 56px;
+    font-size: 26px;
   }
   .showcase .showcase-title {
-    font-size: 36px;
+    font-size: 32px;
   }
   .showcase-summary {
     font-size: var(--text-md);
   }
+  /* Primary action full width; upvote and GitHub share the next row. */
   .showcase-actions {
     flex-wrap: wrap;
   }
-  .showcase-actions .button {
-    flex: 1;
+  .showcase-actions > * {
+    flex: 1 1 0;
   }
-  .showcase .showcase-section .showcase-heading {
-    font-size: 26px;
+  .showcase-actions .showcase-primary {
+    flex-basis: 100%;
+  }
+  .showcase .showcase-heading {
+    font-size: 24px;
   }
   .showcase-prose {
-    font-size: var(--text-md);
+    font-size: 16px;
   }
   .showcase-tech li {
     grid-template-columns: 1fr;
   }
-}
-
-@media (max-width: 420px) {
-  .showcase .showcase-header {
-    grid-template-columns: 1fr;
+  .showcase-related {
+    margin-top: 48px;
+    padding-top: 28px;
   }
 }
