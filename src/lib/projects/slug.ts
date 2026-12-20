@@ -1,6 +1,7 @@
 const reservedSlugs = new Set([
   "new",
   "submit",
+  "edit",
   "search",
   "discover",
   "api",

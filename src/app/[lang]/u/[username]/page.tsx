@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { UserAvatar } from "@/components/layout/UserAvatar";
+import { ProjectCard } from "@/components/projects/ProjectCard";
 import { Icon } from "@/components/ui/Icon";
 import { localeAlternates, localizePath } from "@/i18n/config";
 import { format } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getProfileByUsername } from "@/lib/profiles/queries";
+import { projects } from "@/lib/projects/repository";
 import { productName } from "@/lib/brand";
 import { socialMetadata } from "@/lib/metadata/social";
 
@@ -57,6 +59,17 @@ async function OwnerActions({ profileId }: { profileId: string }) {
   );
 }
 
+async function OwnerEmptyCta({ profileId }: { profileId: string }) {
+  const { lang, dict } = await getI18n();
+  const user = await getCurrentUser();
+  if (user?.id !== profileId) return null;
+  return (
+    <Link href={localizePath(lang, "/submit")} className="button">
+      {dict.profile.submitProject}
+    </Link>
+  );
+}
+
 async function ProfileContent({ params }: { params: PageProps<"/[lang]/u/[username]">["params"] }) {
   const { username } = await params;
   const { lang, dict } = await getI18n();
@@ -64,6 +77,7 @@ async function ProfileContent({ params }: { params: PageProps<"/[lang]/u/[userna
   const profile = await getProfileByUsername(username);
   if (!profile) notFound();
 
+  const builderProjects = await projects.listProjectsByOwner(profile.id);
   const name = profile.display_name ?? profile.username;
   const githubLogin = profile.github_url?.replace("https://github.com/", "");
 
@@ -104,10 +118,21 @@ async function ProfileContent({ params }: { params: PageProps<"/[lang]/u/[userna
 
       <section className="profile-section" aria-labelledby="profile-projects-title">
         <h2 id="profile-projects-title">{dict.profile.projects}</h2>
-        <div className="empty-state">
-          <p className="empty-title">{dict.profile.emptyTitle}</p>
-          <p>{dict.profile.emptyBody}</p>
-        </div>
+        {builderProjects.length > 0 ? (
+          <ul className="project-list">
+            {builderProjects.map((project) => (
+              <ProjectCard key={project.slug} project={project} />
+            ))}
+          </ul>
+        ) : (
+          <div className="empty-state">
+            <p className="empty-title">{dict.profile.emptyTitle}</p>
+            <p>{dict.profile.emptyBody}</p>
+            <Suspense fallback={null}>
+              <OwnerEmptyCta profileId={profile.id} />
+            </Suspense>
+          </div>
+        )}
       </section>
     </>
   );

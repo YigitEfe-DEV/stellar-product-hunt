@@ -40,6 +40,77 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          id: string;
+          owner_id: string;
+          slug: string;
+          name: string;
+          short_description: string;
+          description: string | null;
+          category: string;
+          status: string;
+          tags: string[];
+          stellar_technologies: string[];
+          website_url: string | null;
+          github_url: string | null;
+          demo_url: string | null;
+          team: Json;
+          logo_url: string | null;
+          logo_alt: string | null;
+          cover_url: string | null;
+          cover_alt: string | null;
+          is_featured: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          owner_id: string;
+          slug: string;
+          name: string;
+          short_description: string;
+          description?: string | null;
+          category: string;
+          status: string;
+          tags?: string[];
+          stellar_technologies?: string[];
+          website_url?: string | null;
+          github_url?: string | null;
+          demo_url?: string | null;
+          team: Json;
+          logo_url?: string | null;
+          logo_alt?: string | null;
+          cover_url?: string | null;
+          cover_alt?: string | null;
+        };
+        Update: {
+          slug?: string;
+          name?: string;
+          short_description?: string;
+          description?: string | null;
+          category?: string;
+          status?: string;
+          tags?: string[];
+          stellar_technologies?: string[];
+          website_url?: string | null;
+          github_url?: string | null;
+          demo_url?: string | null;
+          team?: Json;
+          logo_url?: string | null;
+          logo_alt?: string | null;
+          cover_url?: string | null;
+          cover_alt?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };
@@ -50,3 +121,4 @@ export type Database = {
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
+export type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];

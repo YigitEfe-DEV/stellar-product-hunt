@@ -13,6 +13,10 @@ function matches(pathname: string, paths: string[]) {
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
+function isProtectedPath(pathname: string) {
+  return matches(pathname, protectedPaths) || /^\/projects\/[^/]+\/edit\/?$/.test(pathname);
+}
+
 export type SessionRoute = {
   lang: Locale;
   // Locale-free path of the page, for the guest-only and protected checks.
@@ -73,7 +77,7 @@ export async function updateSession(request: NextRequest, route: SessionRoute) {
     return redirectWithSession(request, response, sessionHeaders, target);
   }
 
-  if (!isSignedIn && matches(path, protectedPaths)) {
+  if (!isSignedIn && isProtectedPath(path)) {
     // The reset page needs the session from a recovery link; other
     // protected pages send visitors to log in and come back.
     const target =

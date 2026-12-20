@@ -6,6 +6,7 @@ import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { Icon } from "@/components/ui/Icon";
 import { localeAlternates, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/user";
 import { categoryLabel } from "@/lib/projects/catalog";
 import { categoryHref, relatedProjects } from "@/lib/projects/discovery";
 import { projects } from "@/lib/projects/repository";
@@ -57,6 +58,17 @@ export async function generateMetadata({
   };
 }
 
+async function OwnerProjectActions({ ownerId, slug }: { ownerId: string; slug: string }) {
+  const { lang, dict } = await getI18n();
+  const user = await getCurrentUser();
+  if (user?.id !== ownerId) return null;
+  return (
+    <Link href={localizePath(lang, `/projects/${slug}/edit`)} className="button-secondary">
+      {dict.project.editProject}
+    </Link>
+  );
+}
+
 async function ProjectContent({ params }: { params: PageProps<"/[lang]/projects/[slug]">["params"] }) {
   const { slug } = await params;
   const i18n = await getI18n();
@@ -67,21 +79,28 @@ async function ProjectContent({ params }: { params: PageProps<"/[lang]/projects/
 
   return (
     <>
-      <nav aria-label={dict.project.breadcrumb} className="breadcrumb">
-        <ol className="breadcrumb-list">
-          <li>
-            <Link href={localizePath(lang, "/discover")}>
-              <Icon name="arrowLeft" size={14} /> {dict.project.allProjects}
-            </Link>
-          </li>
-          <li>
-            <Link href={categoryHref(lang, project.category)}>
-              {categoryLabel(dict, project.category)}
-            </Link>
-          </li>
-          <li aria-current="page">{project.name}</li>
-        </ol>
-      </nav>
+      <div className="breadcrumb-bar">
+        <nav aria-label={dict.project.breadcrumb} className="breadcrumb">
+          <ol className="breadcrumb-list">
+            <li>
+              <Link href={localizePath(lang, "/discover")}>
+                <Icon name="arrowLeft" size={14} /> {dict.project.allProjects}
+              </Link>
+            </li>
+            <li>
+              <Link href={categoryHref(lang, project.category)}>
+                {categoryLabel(dict, project.category)}
+              </Link>
+            </li>
+            <li aria-current="page">{project.name}</li>
+          </ol>
+        </nav>
+        {project.source === "submitted" && project.ownerId ? (
+          <Suspense fallback={null}>
+            <OwnerProjectActions ownerId={project.ownerId} slug={project.slug} />
+          </Suspense>
+        ) : null}
+      </div>
       <ProjectShowcase project={project} related={related} i18n={i18n} />
     </>
   );

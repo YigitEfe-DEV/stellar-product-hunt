@@ -106,6 +106,11 @@ export const en = {
   project: {
     breadcrumb: "Breadcrumb",
     allProjects: "All projects",
+    editProject: "Edit project",
+    editMetaTitle: "Edit {name}",
+    editTitle: "Edit {name}",
+    editLede: "Update your listing details, links, team, or media.",
+    backToProject: "Back to project",
   },
   showcase: {
     untitled: "Untitled project",
@@ -194,13 +199,16 @@ export const en = {
   },
   submit: {
     metaTitle: "Submit a project",
-    metaDescription: "Preview your Stellar project listing.",
+    metaDescription: "Submit or preview your Stellar project listing.",
     eyebrow: "Submit a project",
     title: "Tell the community what you’re building",
     lede: "Create a listing preview and check how your project will look.",
+    ledePublish: "Share your project with the Stellar community. Preview how it will look before publishing.",
     signedInTitle: "You’re signed in.",
     signedInBody: " You’re ready to publish when the database is connected.",
+    signedInPublishBody: " Fill in your project details, preview the page, and publish it to the directory.",
     accountNeeded: "Publishing will require an account.",
+    accountNeededPublish: "Sign in to publish your project, or preview it locally first.",
     createAccount: "Create account",
     or: "or",
     logIn: "log in",
@@ -208,6 +216,8 @@ export const en = {
   submitForm: {
     previewOnlyTitle: "Preview only",
     previewOnlyBody: " — this listing has not been sent or saved. Closing this tab discards it.",
+    previewReadyTitle: "Ready to publish",
+    previewReadyBody: " — check how your listing reads below, then publish it to the directory.",
     previewHeading: "Your project listing preview",
     editDetails: "Edit details",
     startOver: "Start over",
@@ -215,6 +225,7 @@ export const en = {
     previewModeTitle: "Preview mode:",
     previewModeBody: " nothing is uploaded or saved. Publishing opens when the database is connected.",
     summaryTitle: "Check these fields before previewing:",
+    publishSummaryTitle: "Check these fields before continuing:",
     basics: "Basics",
     nameLabel: "Project name",
     nameHint: "Use the name people know, such as StellarX.",
@@ -276,6 +287,15 @@ export const en = {
     addMember: "Add team member",
     buildError: "We couldn’t build the preview. Please try again.",
     previewButton: "Preview listing",
+    publishButton: "Publish project",
+    publishing: "Publishing…",
+    saveChanges: "Save changes",
+    saving: "Saving…",
+    deleteProject: "Delete project",
+    deleting: "Deleting…",
+    confirmDelete: "Delete this project listing permanently? This cannot be undone.",
+    dangerTitle: "Delete listing",
+    dangerBody: "Removing a listing deletes it from the directory along with its uploaded images.",
     checklistTitle: "Listing checklist",
     checklistIntro: "Clear details help people understand what you’re building and how to try it.",
     checklistItems: [
@@ -285,6 +305,8 @@ export const en = {
       "Share the people behind the project",
     ],
     checklistNoteLocal: "Your preview stays in this tab. No images or details are sent or saved.",
+    checklistNotePublished:
+      "Published projects appear in the directory and on your profile. You can edit or delete them any time.",
     checklistNoteScope: "Listings are for projects built on, or for, the Stellar network.",
   },
   submitErrors: {
@@ -309,6 +331,16 @@ export const en = {
     memberName: "{label}: add a name or remove this member.",
     memberUsername: "{label}: usernames use 3–30 lowercase letters, numbers, - or _.",
     memberUrl: "{label}: enter a valid profile URL, such as example.com.",
+    notConfigured: "Publishing isn’t available because Supabase isn’t configured in this environment.",
+    sessionEnded: "Your session ended. Log in again to save your project.",
+    profileMissing:
+      "Your builder profile hasn’t been created yet. Make sure the profiles migration is applied.",
+    imageUploadFailed:
+      "We couldn’t upload your image. Check the project-media storage bucket and try again.",
+    saveFailed: "We couldn’t save the project right now. Please try again.",
+    deleteFailed: "We couldn’t delete the project right now. Please try again.",
+    notOwner: "You don’t have permission to edit this project.",
+    invalidPayload: "Some fields have an invalid format. Check the form and try again.",
   },
   auth: {
     login: {
@@ -405,8 +437,9 @@ export const en = {
     joined: "Joined {date}",
     projects: "Projects",
     emptyTitle: "No projects yet.",
-    emptyBody: "Projects this builder submits will be listed here once project submission opens.",
+    emptyBody: "Projects published by this builder will appear here.",
     editProfile: "Edit profile",
+    submitProject: "Submit a project",
   },
   settings: {
     metaTitle: "Edit profile",

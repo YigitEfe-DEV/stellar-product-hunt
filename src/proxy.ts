@@ -7,7 +7,7 @@ import {
   matchAcceptLanguage,
   type Locale,
 } from "@/i18n/config";
-import { knownProjectSlugs } from "@/lib/projects/repository";
+import { knownProjectSlugs } from "@/lib/projects/known-slugs";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
@@ -102,8 +102,10 @@ function withSession(
   });
 }
 
-// /projects/<slug> for a slug that does not exist, when the proxy can tell.
+// /projects/<slug> for a slug that does not exist, when the proxy can tell,
+// or /projects/<slug>/edit when no database-backed projects can exist.
 function isUnknownProject(path: string) {
+  if (/^\/projects\/[^/]+\/edit\/?$/.test(path)) return !isSupabaseConfigured();
   const match = /^\/projects\/([^/]+)\/?$/.exec(path);
   if (!match) return false;
   const slugs = knownProjectSlugs();
