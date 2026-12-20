@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ProjectCommentsSection } from "@/components/comments/ProjectCommentsSection";
 import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { Icon } from "@/components/ui/Icon";
 import { localeAlternates, localizePath } from "@/i18n/config";
@@ -102,7 +103,19 @@ async function ProjectContent({ params }: { params: PageProps<"/[lang]/projects/
           </Suspense>
         ) : null}
       </div>
-      <ProjectShowcase project={project} related={related} i18n={i18n} />
+      <ProjectShowcase
+        project={project}
+        related={related}
+        i18n={i18n}
+        discussion={
+          <ProjectCommentsSection
+            projectId={project.id}
+            projectSlug={project.slug}
+            projectOwnerId={project.ownerId}
+            dict={dict}
+          />
+        }
+      />
     </>
   );
 }

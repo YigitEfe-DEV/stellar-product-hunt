@@ -15,10 +15,11 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - A submission form at `/submit` with validation, slug suggestion, image previews, and Supabase publishing (falls back to local preview when Supabase is not configured)
 - Owner-managed project editing and deletion at `/projects/<slug>/edit` with logo and cover image uploads in Supabase Storage (`project-media`)
 - Persistent authenticated upvotes (`project_votes` + `vote_count` trigger) with optimistic UI and live counts for submitted projects (seed listings fall back to browser-session toggles)
+- Project discussions (`project_comments`) on `/projects/<slug>` with sanitized plain-text comments, builder profile links, Maker badges, and author deletion
 - Builder profiles at `/u/<username>` showing published projects, plus an edit page
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
-- Planned: comments, ambassador verification, and admin moderation
+- Planned: ambassador verification and admin moderation
 
 ## Stack
 
