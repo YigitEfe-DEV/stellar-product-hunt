@@ -18,19 +18,20 @@ import {
   planetVertexShader,
   pointsFragmentShader,
   pointsVertexShader,
-  ringFragmentShader,
-  ringVertexShader,
 } from "./shaders";
 
 // Decorative space scene for the auth pages: a nebula sky, a ringed planet
-// with a moon, a distant spiral galaxy, a sun and a star field. Drag to turn
-// the view; click the planet to send a wave through its ring.
+// shaped like the Stellar mark, a moon, a distant spiral galaxy, a sun and a
+// star field. Drag to turn the view (it eases back to the mark); click the
+// planet to make its ring flash.
 
 const PLANET_RADIUS = 3.2;
-const RING_INNER = 4.3;
-const RING_OUTER = 7.6;
+const RING_RADIUS = 4.3;
+const RING_TUBE = 0.3;
+// Roll (screen tilt) and tilt toward the camera of the ring plane.
+const RING_ROLL = 0.5;
+const RING_TILT = 0.115;
 const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
-const PLANET_TILT = new THREE.Euler(0.34, 0, 0.42);
 const CAMERA_DISTANCE = 23;
 
 type Control = {
@@ -105,7 +106,6 @@ function Nebula({ control }: { control: MutableRefObject<Control> }) {
           uInvProj: { value: new THREE.Matrix4() },
           uTime: { value: 0 },
         },
-        depthTest: false,
         depthWrite: false,
         transparent: true,
         premultipliedAlpha: true,
@@ -233,26 +233,23 @@ function Planet({ control, animate }: { control: MutableRefObject<Control>; anim
           uHover: { value: 0 },
           uTime: { value: 0 },
         },
+        // Drawn after the sky and without writing depth, so the ring shows
+        // on both sides of the planet, as in the Stellar mark.
+        transparent: true,
+        depthWrite: false,
       }),
     [],
   );
   const ringMaterial = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        vertexShader: ringVertexShader,
-        fragmentShader: ringFragmentShader,
-        uniforms: {
-          uInner: { value: RING_INNER },
-          uOuter: { value: RING_OUTER },
-          uSunDir: { value: SUN_DIR.clone() },
-          uPlanetPos: { value: new THREE.Vector3() },
-          uPlanetRadius: { value: PLANET_RADIUS },
-          uPulse: { value: 0 },
-        },
+      new THREE.MeshStandardMaterial({
+        color: "#EEEEEE",
+        emissive: "#EEEEEE",
+        emissiveIntensity: 0.35,
+        metalness: 0.1,
+        roughness: 0.45,
         transparent: true,
-        depthWrite: false,
-        premultipliedAlpha: true,
-        side: THREE.DoubleSide,
+        depthWrite: true,
       }),
     [],
   );
@@ -269,7 +266,8 @@ function Planet({ control, animate }: { control: MutableRefObject<Control>; anim
     if (spin.current) spin.current.rotation.y = c.spin;
     planetMaterial.uniforms.uHover.value = c.hover;
     planetMaterial.uniforms.uTime.value = c.time;
-    ringMaterial.uniforms.uPulse.value = c.pulse;
+    ringMaterial.emissiveIntensity = 0.35 + c.pulse * 0.9 + c.hover * 0.15;
+    ringMaterial.emissive.setRGB(0.93, 0.93 - c.pulse * 0.1, 0.93 - c.pulse * 0.5);
   });
 
   const setHover = (value: number) => {
@@ -278,26 +276,31 @@ function Planet({ control, animate }: { control: MutableRefObject<Control>; anim
     else delete canvas.dataset.hover;
   };
 
+  // From the resting camera the ring is seen almost edge-on and rises to the
+  // right, so planet and ring read as the Stellar mark: a circle crossed by
+  // two parallel bands (the near and far sides of the ring).
   return (
-    <group rotation={PLANET_TILT}>
-      <mesh
-        ref={spin}
-        material={planetMaterial}
-        onPointerOver={() => setHover(1)}
-        onPointerOut={() => setHover(0)}
-        onClick={() => {
-          // A click that ended a drag is not a click on the planet. With
-          // reduced motion the ring wave (an animation) is skipped.
-          if (!animate || control.current.dragDistance > 6) return;
-          control.current.pulse = 1;
-          control.current.yawVelocity += 0.9;
-        }}
-      >
-        <sphereGeometry args={[PLANET_RADIUS, 96, 64]} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={ringMaterial} renderOrder={1}>
-        <ringGeometry args={[RING_INNER, RING_OUTER, 192, 1]} />
-      </mesh>
+    <group rotation={[0, 0, RING_ROLL]}>
+      <group rotation={[RING_TILT, 0, 0]}>
+        <mesh
+          ref={spin}
+          material={planetMaterial}
+          renderOrder={0}
+          onPointerOver={() => setHover(1)}
+          onPointerOut={() => setHover(0)}
+          onClick={() => {
+            // A click that ended a drag is not a click on the planet. With
+            // reduced motion the ring flash (an animation) is skipped.
+            if (!animate || control.current.dragDistance > 6) return;
+            control.current.pulse = 1;
+          }}
+        >
+          <sphereGeometry args={[PLANET_RADIUS, 96, 64]} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} material={ringMaterial} renderOrder={1}>
+          <torusGeometry args={[RING_RADIUS, RING_TUBE, 32, 200]} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -391,12 +394,15 @@ function CameraRig({ control, animate }: { control: MutableRefObject<Control>; a
       c.time += delta;
       c.spin += delta * 0.08;
       if (!c.dragging) {
-        c.yaw += c.yawVelocity * delta + delta * 0.035;
+        c.yaw += c.yawVelocity * delta;
         c.pitch = THREE.MathUtils.clamp(c.pitch + c.pitchVelocity * delta, -0.55, 0.75);
         c.yawVelocity = THREE.MathUtils.damp(c.yawVelocity, 0, 2.2, delta);
         c.pitchVelocity = THREE.MathUtils.damp(c.pitchVelocity, 0, 2.2, delta);
-        // Ease the tilt back toward the resting view.
-        c.pitch = THREE.MathUtils.damp(c.pitch, 0.18, 0.35, delta);
+        // Ease back to the resting view, where the planet reads as the
+        // Stellar mark. Yaw returns to the nearest full turn.
+        const home = Math.round(c.yaw / (Math.PI * 2)) * Math.PI * 2;
+        c.yaw = THREE.MathUtils.damp(c.yaw, home, 0.6, delta);
+        c.pitch = THREE.MathUtils.damp(c.pitch, 0, 0.6, delta);
       }
       c.pulse = Math.max(0, c.pulse - delta * 0.55);
       c.hover = THREE.MathUtils.damp(c.hover, c.hoverTarget, 6, delta);
@@ -451,8 +457,8 @@ export default function CosmosScene() {
   const [visible, setVisible] = useState(true);
   const [pageVisible, setPageVisible] = useState(() => document.visibilityState === "visible");
   const control = useRef<Control>({
-    yaw: 0.55,
-    pitch: 0.18,
+    yaw: 0,
+    pitch: 0,
     yawVelocity: 0,
     pitchVelocity: 0,
     dragging: false,
