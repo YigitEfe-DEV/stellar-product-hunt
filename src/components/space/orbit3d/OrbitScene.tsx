@@ -18,10 +18,12 @@ import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { OrbitProject } from "../OrbitSystem";
 import { blackHoleFragmentShader, blackHoleVertexShader } from "./blackHoleShader";
+import { CROWDED_COUNT } from "./layout";
 
 // ---------------------------------------------------------------------------
-// Orbits: each project gets its own radius, inclination and node, so the
-// cubes move on different planes. Speeds follow Kepler (slower further out).
+// Orbits: each ring has its own radius, inclination and node, so the cubes
+// move on different planes (see MAX_RINGS for how projects share rings).
+// Speeds follow Kepler (slower further out).
 // Units: the event horizon radius is 1; the disk spans 2.6 to 7.6.
 
 type Orbit = {
@@ -41,17 +43,33 @@ const INNER_PERIOD = 46; // seconds for one turn of the innermost orbit
 const CUBE_SIZE = 1.2;
 const SHADOW_RADIUS = 2.6; // apparent radius of the black hole's shadow
 const CAMERA_ELEVATION = THREE.MathUtils.degToRad(7);
+// Narrow screens with many projects: look down a little more, so the orbits
+// open up vertically instead of stacking cubes on one horizontal band.
+const CAMERA_ELEVATION_CROWDED = THREE.MathUtils.degToRad(17);
 const CAMERA_FOV = 30;
 
+// Up to MAX_RINGS projects get a ring each. Past that, projects share rings
+// (project i rides ring i % rings), spaced evenly around it. Cubes on one ring
+// move at the same speed, so they never catch up with each other, and the
+// outermost ring stays where it was with a handful of projects. Narrow
+// screens use fewer rings so the scene fits at a larger scale.
+const MAX_RINGS = 8;
+const MAX_RINGS_COMPACT = 6;
+
 function buildOrbits(count: number, compact: boolean): Orbit[] {
+  const rings = Math.min(count, compact ? MAX_RINGS_COMPACT : MAX_RINGS);
   return Array.from({ length: count }, (_, i) => {
-    const radius = BASE_RADIUS + i * (compact ? RADIUS_STEP_COMPACT : RADIUS_STEP);
-    const inclination = THREE.MathUtils.degToRad(INCLINATIONS[i % INCLINATIONS.length]);
-    const node = i * 1.3;
+    const ring = i % rings;
+    const slot = Math.floor(i / rings);
+    const onRing = Math.floor(count / rings) + (ring < count % rings ? 1 : 0);
+    const radius = BASE_RADIUS + ring * (compact ? RADIUS_STEP_COMPACT : RADIUS_STEP);
+    const inclination = THREE.MathUtils.degToRad(INCLINATIONS[ring % INCLINATIONS.length]);
+    const node = ring * 1.3;
     const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(inclination, node, 0, "YXZ"));
     const speed = ((2 * Math.PI) / INNER_PERIOD) * Math.pow(BASE_RADIUS / radius, 1.5);
     const spin = new THREE.Vector3(0.18 + (i % 3) * 0.06, 0.26 - (i % 2) * 0.1, 0.08);
-    return { radius, quaternion, phase: i * 2.399963, speed, spin };
+    const phase = ring * 2.399963 + (slot * 2 * Math.PI) / onRing;
+    return { radius, quaternion, phase, speed, spin };
   });
 }
 
@@ -356,7 +374,9 @@ function ProjectCubes({
 // which every point of every orbit (plus the cube and its label) projects
 // inside the canvas. Cubes on the near side of an orbit look bigger and land
 // further out, so the check uses real projections, not just radii.
-function CameraRig({ orbits, rig }: { orbits: Orbit[]; rig: MutableRefObject<{ distance: number }> }) {
+type Rig = { distance: number; elevation: number };
+
+function CameraRig({ orbits, rig }: { orbits: Orbit[]; rig: MutableRefObject<Rig> }) {
   const { camera, size } = useThree();
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
@@ -378,7 +398,8 @@ function CameraRig({ orbits, rig }: { orbits: Orbit[]; rig: MutableRefObject<{ d
     const marginX = CUBE_SIZE * 1.1;
     const probe = new THREE.Vector3();
     const place = (distance: number) => {
-      cam.position.set(0, Math.sin(CAMERA_ELEVATION) * distance, Math.cos(CAMERA_ELEVATION) * distance);
+      const elevation = rig.current.elevation;
+      cam.position.set(0, Math.sin(elevation) * distance, Math.cos(elevation) * distance);
       cam.lookAt(0, 0, 0);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
@@ -415,7 +436,7 @@ function CameraRig({ orbits, rig }: { orbits: Orbit[]; rig: MutableRefObject<{ d
 
 // A very small camera sway that follows the pointer, for depth. The camera
 // keeps looking at the black hole, so it stays centered under its link.
-function CameraParallax({ rig }: { rig: MutableRefObject<{ distance: number }> }) {
+function CameraParallax({ rig }: { rig: MutableRefObject<Rig> }) {
   const { camera, gl } = useThree();
   const pointer = useRef({ x: 0, y: 0 });
   const current = useRef({ yaw: 0, pitch: 0 });
@@ -437,7 +458,7 @@ function CameraParallax({ rig }: { rig: MutableRefObject<{ distance: number }> }
     c.yaw = THREE.MathUtils.damp(c.yaw, pointer.current.x * 0.05, 2, delta);
     c.pitch = THREE.MathUtils.damp(c.pitch, -pointer.current.y * 0.025, 2, delta);
     const d = rig.current.distance;
-    const elevation = CAMERA_ELEVATION + c.pitch;
+    const elevation = rig.current.elevation + c.pitch;
     camera.position.set(
       Math.sin(c.yaw) * Math.cos(elevation) * d,
       Math.sin(elevation) * d,
@@ -639,7 +660,11 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
   });
   const overlay = useRef<OverlayRefs>({ links: [], core: null, card: null, stage: null });
   const stageRef = useRef<HTMLDivElement>(null);
-  const rig = useRef({ distance: 0 });
+  const crowded = compact && projects.length > CROWDED_COUNT;
+  const rig = useRef<Rig>({
+    distance: 0,
+    elevation: crowded ? CAMERA_ELEVATION_CROWDED : CAMERA_ELEVATION,
+  });
   const closeTimer = useRef<number | null>(null);
   const pointerType = useRef("mouse");
   const openAtPointerDown = useRef(false);

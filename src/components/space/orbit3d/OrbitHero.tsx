@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { localizePath } from "@/i18n/config";
 import { useEffect, useState } from "react";
 import { OrbitSystem, type OrbitProject } from "../OrbitSystem";
+import { CROWDED_COUNT } from "./layout";
 
 // The 3D scene (three.js) loads only in the browser, after the page is
 // interactive. Without WebGL the flat orbit illustration is used instead.
@@ -35,23 +36,37 @@ export function OrbitHero({ projects, centerHref }: OrbitHeroProps) {
     setMode(hasWebGL() ? "3d" : "flat");
   }, []);
 
-  if (mode === "3d") return <OrbitScene projects={projects} centerHref={centerHref} />;
-  if (mode === "flat") return <OrbitSystem projects={projects} centerHref={centerHref} />;
+  // Set from the project count alone, so the server-rendered placeholder
+  // already has the final height; the CSS applies it only on small screens.
+  const crowded = projects.length > CROWDED_COUNT ? "true" : undefined;
 
-  // Server render and first paint: reserve the space; links for crawlers and
-  // for visitors whose scripts have not run yet.
-  return (
-    <div className="orbit3d-stage orbit3d-loading">
-      <ul className="visually-hidden" aria-label={dict.landing.orbitList}>
-        <li>
-          <Link href={centerHref}>{dict.landing.enterLabel}</Link>
-        </li>
-        {projects.map((project) => (
-          <li key={project.slug}>
-            <Link href={localizePath(lang, `/projects/${project.slug}`)}>{project.name}</Link>
+  let content;
+  if (mode === "3d") {
+    content = <OrbitScene projects={projects} centerHref={centerHref} />;
+  } else if (mode === "flat") {
+    content = <OrbitSystem projects={projects} centerHref={centerHref} />;
+  } else {
+    // Server render and first paint: reserve the space; links for crawlers
+    // and for visitors whose scripts have not run yet.
+    content = (
+      <div className="orbit3d-stage orbit3d-loading">
+        <ul className="visually-hidden" aria-label={dict.landing.orbitList}>
+          <li>
+            <Link href={centerHref}>{dict.landing.enterLabel}</Link>
           </li>
-        ))}
-      </ul>
+          {projects.map((project) => (
+            <li key={project.slug}>
+              <Link href={localizePath(lang, `/projects/${project.slug}`)}>{project.name}</Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="orbit3d-wrap" data-crowded={crowded}>
+      {content}
     </div>
   );
 }

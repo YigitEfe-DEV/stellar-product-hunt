@@ -367,6 +367,11 @@
 }
 
 /* --- 3D orbit scene (three.js) --------------------------------------------- */
+/* Wrapper from OrbitHero; the landing is a centered flex column, so it
+   must stretch explicitly for the stage to get its width. */
+.orbit3d-wrap {
+  width: 100%;
+}
 .orbit3d-stage {
   position: relative;
   width: 100%;
@@ -562,6 +567,17 @@
   }
   .orbit3d-name {
     font-size: 11px;
+  }
+  /* Many projects on a small screen: a taller stage for the opened-up
+     orbits, and names only on the previewed cube. */
+  .orbit3d-wrap[data-crowded="true"] .orbit3d-stage {
+    height: clamp(420px, 128vw, 640px);
+  }
+  .orbit3d-wrap[data-crowded="true"] .orbit3d-name {
+    opacity: 0;
+  }
+  .orbit3d-wrap[data-crowded="true"] .orbit3d-cube.is-active .orbit3d-name {
+    opacity: 1;
   }
 }
 
