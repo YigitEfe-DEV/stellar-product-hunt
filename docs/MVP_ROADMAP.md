@@ -29,11 +29,15 @@
 **Deliverables:** Owner-managed project listings and detailed project pages with media and outbound links.
 
 ## 5. Project Discovery
+**Status:** Implemented. `src/lib/projects/discovery.ts` and `src/components/projects/ProjectDiscovery.tsx` provide Featured (`FeaturedProjects`), Trending (7-day momentum + live votes with age decay), Most upvoted, Newest, and A–Z views, category chips, localized search, URL-synced filters, empty states, and route loading skeletons (`discover/loading.tsx`, `projects/[slug]/loading.tsx`).
+
 **Tasks:** Query featured, trending, and newest projects; add categories, search, and filtering; create responsive listing and detail navigation; provide empty and loading states.
 
 **Deliverables:** Searchable discovery feed with featured, trending, newest, and category views.
 
 ## 6. Voting System
+**Status:** Implemented. Migration `supabase/migrations/20261220150000_create_votes.sql` adds `public.project_votes` with composite PK `(project_id, user_id)`, trigger-maintained `public.projects.vote_count`, privacy-preserving RLS, and the `public.get_recent_vote_counts(window_days)` RPC for trending momentum. Authenticated voting runs via `src/lib/votes/actions.ts` with optimistic updates in `src/lib/votes/client.ts` and server hydration in `VoteHydratorServer` (seed listings and unconfigured environments degrade cleanly to browser-session toggles).
+
 **Tasks:** Add unique user/project vote records and database constraints; implement authenticated vote and unvote actions; show live vote counts; define trending ranking inputs.
 
 **Deliverables:** One upvote per user per project with reliable counts and ranking.

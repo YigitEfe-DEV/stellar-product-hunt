@@ -13,7 +13,7 @@ import { useI18n } from "@/i18n/client";
 import { plural } from "@/i18n/format";
 import { categoryLabel } from "@/lib/projects/catalog";
 import type { DiscoveryParams, Project, ProjectCategoryId } from "@/lib/projects/types";
-import { useUpvotes } from "@/lib/votes";
+import { useUpvotes } from "@/lib/votes/client";
 import { ProjectFilters } from "./ProjectFilters";
 import { ProjectList } from "./ProjectList";
 
@@ -28,13 +28,14 @@ function useDebounced<T>(value: T, delay: number) {
 
 type DiscoveryViewProps = {
   projects: Project[];
+  nowMs: number;
   initialParams: DiscoveryParams;
   syncToUrl?: (params: DiscoveryParams) => void;
 };
 
 // Filters, search, sort and the result list. State starts from the URL and
 // is written back with router.replace, so views can be shared.
-function DiscoveryView({ projects, initialParams, syncToUrl }: DiscoveryViewProps) {
+function DiscoveryView({ projects, nowMs, initialParams, syncToUrl }: DiscoveryViewProps) {
   const { lang, dict } = useI18n();
   const [params, setParams] = useState(initialParams);
   const { votesFor } = useUpvotes();
@@ -49,19 +50,19 @@ function DiscoveryView({ projects, initialParams, syncToUrl }: DiscoveryViewProp
   }, [debouncedParams, syncToUrl]);
 
   const visible = useMemo(
-    () => filterAndSortProjects(projects, params, votesFor, search),
-    [projects, params, votesFor, search],
+    () => filterAndSortProjects(projects, params, votesFor, search, nowMs),
+    [projects, params, votesFor, search, nowMs],
   );
   // Chip counts follow the search, so they never contradict the results.
   const searchMatches = useMemo(
-    () => filterAndSortProjects(projects, { ...params, category: null }, votesFor, search),
-    [projects, params, votesFor, search],
+    () => filterAndSortProjects(projects, { ...params, category: null }, votesFor, search, nowMs),
+    [projects, params, votesFor, search, nowMs],
   );
   const categoryCounts = useMemo(() => countByCategory(searchMatches), [searchMatches]);
 
   const announced = useMemo(
-    () => filterAndSortProjects(projects, debouncedParams, votesFor, search).length,
-    [projects, debouncedParams, votesFor, search],
+    () => filterAndSortProjects(projects, debouncedParams, votesFor, search, nowMs).length,
+    [projects, debouncedParams, votesFor, search, nowMs],
   );
 
   const update = (patch: Partial<DiscoveryParams>) => setParams((current) => ({ ...current, ...patch }));
@@ -87,7 +88,7 @@ function DiscoveryView({ projects, initialParams, syncToUrl }: DiscoveryViewProp
   );
 }
 
-export function ProjectDiscovery({ projects }: { projects: Project[] }) {
+export function ProjectDiscovery({ projects, nowMs }: { projects: Project[]; nowMs: number }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -102,11 +103,18 @@ export function ProjectDiscovery({ projects }: { projects: Project[] }) {
     [pathname, router, searchParams],
   );
 
-  return <DiscoveryView projects={projects} initialParams={initialParams} syncToUrl={syncToUrl} />;
+  return (
+    <DiscoveryView
+      projects={projects}
+      nowMs={nowMs}
+      initialParams={initialParams}
+      syncToUrl={syncToUrl}
+    />
+  );
 }
 
 // Server-rendered default view used as the Suspense fallback, so the full
 // list is in the static HTML before the URL is read on the client.
-export function ProjectDiscoveryFallback({ projects }: { projects: Project[] }) {
-  return <DiscoveryView projects={projects} initialParams={defaultDiscoveryParams} />;
+export function ProjectDiscoveryFallback({ projects, nowMs }: { projects: Project[]; nowMs: number }) {
+  return <DiscoveryView projects={projects} nowMs={nowMs} initialParams={defaultDiscoveryParams} />;
 }

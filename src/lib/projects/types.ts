@@ -84,11 +84,13 @@ export type Project = {
   team: ProjectTeamMember[];
   source: ProjectSource;
   isFeatured?: boolean;
+  voteCount?: number;
+  recentVoteCount?: number;
   createdAt?: string;
   updatedAt?: string;
 };
 
-export type SortOption = "top" | "name";
+export type SortOption = "trending" | "top" | "newest" | "name";
 
 export type DiscoveryParams = {
   category: ProjectCategoryId | null;

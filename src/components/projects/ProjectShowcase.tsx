@@ -135,6 +135,9 @@ export function ProjectShowcase({ project, related, preview = false, i18n }: Pro
             <p className="showcase-summary">{project.shortDescription}</p>
           ) : null}
           <p className="showcase-meta">
+            {project.isFeatured ? (
+              <span className="featured-badge">{dict.discover.featuredBadge}</span>
+            ) : null}
             <StatusBadge status={project.status} />
             <span>{category}</span>
             {technologies.map((technology) => (
@@ -159,7 +162,14 @@ export function ProjectShowcase({ project, related, preview = false, i18n }: Pro
           {preview ? (
             <p className="showcase-upvote-note">{copy.upvoteNote}</p>
           ) : (
-            <UpvoteButton slug={project.slug} name={project.name} size="lg" label={copy.upvote} />
+            <UpvoteButton
+              projectId={project.id}
+              slug={project.slug}
+              name={project.name}
+              initialCount={project.voteCount}
+              size="lg"
+              label={copy.upvote}
+            />
           )}
           {github ? (
             <a className="button-secondary" href={github} target="_blank" rel="noopener noreferrer">

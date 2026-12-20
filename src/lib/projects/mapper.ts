@@ -22,7 +22,7 @@ function parseTeam(raw: Json): ProjectTeamMember[] {
   return members;
 }
 
-export function mapProjectRow(row: ProjectRow): Project {
+export function mapProjectRow(row: ProjectRow, recentVoteCount = 0): Project {
   const category = isCategoryId(row.category) ? row.category : "developer-tools";
   const status = isStatus(row.status) ? row.status : "building";
   const stellarTechnologies = (row.stellar_technologies ?? []).filter(isTechnologyId);
@@ -58,6 +58,8 @@ export function mapProjectRow(row: ProjectRow): Project {
     team: parseTeam(row.team),
     source: "submitted",
     isFeatured: row.is_featured,
+    voteCount: row.vote_count ?? 0,
+    recentVoteCount,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

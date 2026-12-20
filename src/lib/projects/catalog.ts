@@ -35,7 +35,7 @@ export const stellarTechnologyIds: StellarTechnologyId[] = [
   "wallets-kit",
 ];
 
-export const sortOptionIds: SortOption[] = ["top", "name"];
+export const sortOptionIds: SortOption[] = ["trending", "top", "newest", "name"];
 
 const categorySet = new Set<string>(projectCategoryIds);
 const statusSet = new Set<string>(projectStatusIds);

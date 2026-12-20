@@ -10,15 +10,15 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 
 - Discover Stellar ecosystem projects by category and popularity
 - Search the project directory and switch between trending and newest
-- Ranked project list with category filters, search and sort kept in the URL
+- Ranked project directory with Featured shelf, Trending (7-day momentum + live votes), Most upvoted, Newest, and A–Z sorting, plus category filters and search kept in the URL
 - Editorial project pages at `/projects/<slug>` (logo, cover, story, status, Stellar technologies, links, team)
 - A submission form at `/submit` with validation, slug suggestion, image previews, and Supabase publishing (falls back to local preview when Supabase is not configured)
 - Owner-managed project editing and deletion at `/projects/<slug>/edit` with logo and cover image uploads in Supabase Storage (`project-media`)
-- Upvotes (kept in the browser session until account voting, Phase 6)
+- Persistent authenticated upvotes (`project_votes` + `vote_count` trigger) with optimistic UI and live counts for submitted projects (seed listings fall back to browser-session toggles)
 - Builder profiles at `/u/<username>` showing published projects, plus an edit page
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
-- Planned: featured/trending/newest discovery, persistent voting, comments, ambassador verification, and admin moderation
+- Planned: comments, ambassador verification, and admin moderation
 
 ## Stack
 

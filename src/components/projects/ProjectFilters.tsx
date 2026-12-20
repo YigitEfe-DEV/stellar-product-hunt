@@ -32,7 +32,12 @@ export function ProjectFilters({
 }: ProjectFiltersProps) {
   const { lang, dict } = useI18n();
   const copy = dict.discover;
-  const sortLabels: Record<SortOption, string> = { top: copy.sortTop, name: copy.sortName };
+  const sortLabels: Record<SortOption, string> = {
+    trending: copy.sortTrending,
+    top: copy.sortTop,
+    newest: copy.sortNewest,
+    name: copy.sortName,
+  };
   const number = new Intl.NumberFormat(lang);
   const searchRef = useRef<HTMLInputElement>(null);
 

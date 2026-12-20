@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Newsreader } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { VoteHydratorServer } from "@/components/projects/VoteHydratorServer";
 import { I18nProvider } from "@/i18n/client";
 import { locales, ogLocales, localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
@@ -66,6 +68,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
     <html lang={lang} className={`${sans.variable} ${serif.variable}`}>
       <body>
         <I18nProvider lang={lang} dict={dict}>
+          <Suspense fallback={null}>
+            <VoteHydratorServer />
+          </Suspense>
           <Header />
           <main id="main" tabIndex={-1}>
             {children}
