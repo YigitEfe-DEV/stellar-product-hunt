@@ -11,7 +11,7 @@ export const URL_MAX = 200;
 
 export const RESERVED_USERNAMES = new Set([
   "admin", "administrator", "api", "app", "auth", "callback", "dashboard",
-  "discover", "help", "login", "logout", "me", "moderator", "new", "null",
+  "discover", "help", "login", "logout", "me", "moderator", "new", "null", "orbit",
   "profile", "projects", "reset-password", "root", "settings", "signup",
   "stellar", "stellar-hunt", "submit", "support", "system", "u", "undefined",
 ]);
