@@ -3,21 +3,26 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
 import { updatePassword, type AuthFormState } from "@/lib/auth/actions";
 import { FormMessage } from "./FormMessage";
+import { LocaleField } from "./LocaleField";
 import { SubmitButton } from "./SubmitButton";
 
 const initialState: AuthFormState = {};
 
 export function ResetPasswordForm() {
+  const { lang, dict } = useI18n();
+  const copy = dict.auth.form;
   const [state, formAction] = useActionState(updatePassword, initialState);
 
   if (state.success) {
     return (
       <div className="auth-form">
         <FormMessage success={state.success} />
-        <Link href="/" className="button auth-submit">
-          Go to discovery <Icon name="arrowRight" />
+        <Link href={localizePath(lang, "/discover")} className="button auth-submit">
+          {copy.goToDiscovery} <Icon name="arrowRight" />
         </Link>
       </div>
     );
@@ -25,9 +30,10 @@ export function ResetPasswordForm() {
 
   return (
     <form action={formAction} className="auth-form">
+      <LocaleField />
       <FormMessage error={state.error} />
       <label className="field">
-        <span>New password</span>
+        <span>{copy.newPassword}</span>
         <input
           name="password"
           type="password"
@@ -35,10 +41,10 @@ export function ResetPasswordForm() {
           minLength={8}
           required
         />
-        <small>At least 8 characters.</small>
+        <small>{copy.passwordHint}</small>
       </label>
       <label className="field">
-        <span>Confirm new password</span>
+        <span>{copy.confirmNewPassword}</span>
         <input
           name="confirmPassword"
           type="password"
@@ -47,7 +53,7 @@ export function ResetPasswordForm() {
           required
         />
       </label>
-      <SubmitButton label="Update password" pendingLabel="Updating" />
+      <SubmitButton label={copy.updatePassword} pendingLabel={copy.updating} />
     </form>
   );
 }

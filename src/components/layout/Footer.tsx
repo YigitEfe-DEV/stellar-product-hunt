@@ -1,22 +1,25 @@
 import Link from "next/link";
-import { BuiltOnStellar, independenceDisclaimer } from "@/components/brand/BuiltOnStellar";
+import { BuiltOnStellar } from "@/components/brand/BuiltOnStellar";
+import { localizePath } from "@/i18n/config";
+import { getI18n } from "@/i18n/server";
 import { BrandLink } from "./BrandLink";
 
-export function Footer() {
+export async function Footer() {
+  const { lang, dict } = await getI18n();
   return (
     <footer className="site-footer">
       <div className="container footer-inner">
         <div className="footer-brand">
           <BrandLink />
-          <p>A community directory for people building on Stellar.</p>
+          <p>{dict.footer.tagline}</p>
         </div>
-        <nav className="footer-nav" aria-label="Footer">
-          <Link href="/discover">Discover</Link>
-          <Link href="/submit">Submit a project</Link>
-          <Link href="/signup">Create account</Link>
+        <nav className="footer-nav" aria-label={dict.footer.label}>
+          <Link href={localizePath(lang, "/discover")}>{dict.footer.discover}</Link>
+          <Link href={localizePath(lang, "/submit")}>{dict.footer.submit}</Link>
+          <Link href={localizePath(lang, "/signup")}>{dict.footer.createAccount}</Link>
         </nav>
         <div className="footer-note">
-          <p>{independenceDisclaimer}</p>
+          <p>{dict.footer.disclaimer}</p>
           <BuiltOnStellar />
         </div>
       </div>

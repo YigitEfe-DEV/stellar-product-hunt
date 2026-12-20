@@ -1,6 +1,8 @@
 import { isCategoryId, isStatus, isTechnologyId } from "./catalog";
 import { isReservedSlug } from "./slug";
 import { USERNAME_PATTERN } from "@/lib/profiles/validation";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 
 export const SHORT_DESCRIPTION_MAX = 120;
 export const FULL_DESCRIPTION_MAX = 5000;
@@ -36,48 +38,48 @@ export function normalizeUrl(value: string) {
     return "";
   }
 }
-export function validateSubmission(v: SubmissionValues, existingSlugs: string[]): SubmissionErrors {
+// Messages come from the active dictionary (dict.submitErrors).
+export function validateSubmission(
+  v: SubmissionValues,
+  existingSlugs: string[],
+  m: Dictionary["submitErrors"],
+): SubmissionErrors {
   const e: SubmissionErrors = {};
-  if (!v.name.trim()) e.name = "Enter your project name.";
-  if (!/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/.test(v.slug))
-    e.slug = "Use 3–60 lowercase letters, numbers, and hyphens.";
-  else if (isReservedSlug(v.slug)) e.slug = "This slug is reserved. Choose another.";
-  else if (existingSlugs.includes(v.slug))
-    e.slug = "This slug is already used by a current listing.";
-  if (!v.shortDescription.trim()) e.shortDescription = "Add a short description.";
+  if (!v.name.trim()) e.name = m.name;
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/.test(v.slug)) e.slug = m.slugFormat;
+  else if (isReservedSlug(v.slug)) e.slug = m.slugReserved;
+  else if (existingSlugs.includes(v.slug)) e.slug = m.slugTaken;
+  if (!v.shortDescription.trim()) e.shortDescription = m.shortDescriptionRequired;
   else if (v.shortDescription.length > SHORT_DESCRIPTION_MAX)
-    e.shortDescription = `Keep this to ${SHORT_DESCRIPTION_MAX} characters.`;
+    e.shortDescription = format(m.shortDescriptionMax, { max: SHORT_DESCRIPTION_MAX });
   if (v.description.length > FULL_DESCRIPTION_MAX)
-    e.description = `Keep this under ${FULL_DESCRIPTION_MAX} characters.`;
-  if (!isCategoryId(v.category)) e.category = "Choose a category.";
-  if (!isStatus(v.status)) e.status = "Choose a project status.";
+    e.description = format(m.descriptionMax, { max: FULL_DESCRIPTION_MAX });
+  if (!isCategoryId(v.category)) e.category = m.category;
+  if (!isStatus(v.status)) e.status = m.status;
   if (!normalizeUrl(v.website) && !normalizeUrl(v.github) && !normalizeUrl(v.demo))
-    e.website = "Add at least one valid project link.";
+    e.website = m.linkRequired;
   for (const [key, value] of [
     ["website", v.website],
     ["demo", v.demo],
   ] as const)
-    if (value.trim() && !normalizeUrl(value)) e[key] = "Enter a valid URL, such as example.com.";
+    if (value.trim() && !normalizeUrl(value)) e[key] = m.url;
   if (v.github.trim()) {
     const url = normalizeUrl(v.github);
-    if (!url || !/^https:\/\/github\.com\/[^/]+\/[^/]+(?:\/|$)/i.test(url))
-      e.github = "Use a GitHub repository URL, such as github.com/owner/repo.";
+    if (!url || !/^https:\/\/github\.com\/[^/]+\/[^/]+(?:\/|$)/i.test(url)) e.github = m.github;
   }
-  if (v.tags.length > TAG_MAX) e.tags = `Use no more than ${TAG_MAX} technology tags.`;
-  if (v.tags.some((tag) => tag.length > 24)) e.tags = "Each tag can be up to 24 characters.";
-  if (v.stellarTechnologies.some((id) => !isTechnologyId(id)))
-    e.stellarTechnologies = "Choose valid Stellar technologies.";
-  if (!v.team.length || !v.team[0].name.trim())
-    e.team = "Add at least one team member with a name.";
+  if (v.tags.length > TAG_MAX) e.tags = format(m.tagsMax, { max: TAG_MAX });
+  if (v.tags.some((tag) => tag.length > 24)) e.tags = m.tagLength;
+  if (v.stellarTechnologies.some((id) => !isTechnologyId(id))) e.stellarTechnologies = m.technologies;
+  if (!v.team.length || !v.team[0].name.trim()) e.team = m.teamRequired;
   v.team.forEach((member, i) => {
-    const label = `Team member ${i + 1}`;
+    const label = format(m.memberLabel, { number: i + 1 });
     if (i > 0 && !member.name.trim() && (member.role || member.username || member.url).trim())
-      e[`team.${i}.name`] = `${label}: add a name or remove this member.`;
+      e[`team.${i}.name`] = format(m.memberName, { label });
     if (member.username.trim() && !USERNAME_PATTERN.test(member.username.trim().toLowerCase()))
-      e[`team.${i}.username`] = `${label}: usernames use 3–30 lowercase letters, numbers, - or _.`;
+      e[`team.${i}.username`] = format(m.memberUsername, { label });
     if (member.url.trim() && !normalizeUrl(member.url))
-      e[`team.${i}.url`] = `${label}: enter a valid profile URL, such as example.com.`;
+      e[`team.${i}.url`] = format(m.memberUrl, { label });
   });
-  if (v.team.length > TEAM_MAX) e.team = `Add up to ${TEAM_MAX} team members.`;
+  if (v.team.length > TEAM_MAX) e.team = format(m.teamMax, { max: TEAM_MAX });
   return e;
 }

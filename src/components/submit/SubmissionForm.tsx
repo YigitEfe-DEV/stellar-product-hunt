@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { projectCategories, projectStatuses, stellarTechnologies } from "@/lib/projects/catalog";
+import { useI18n } from "@/i18n/client";
+import { localizePath } from "@/i18n/config";
+import { format } from "@/i18n/format";
+import {
+  categoryLabel,
+  projectCategoryIds,
+  projectStatusIds,
+  stellarTechnologyIds,
+} from "@/lib/projects/catalog";
 import {
   normalizeUrl,
   validateSubmission,
@@ -49,6 +57,11 @@ const blank: SubmissionValues = {
   team: [{ name: "", role: "", username: "", url: "" }],
 };
 export function SubmissionForm({ existingSlugs }: Props) {
+  const i18n = useI18n();
+  const { lang, dict } = i18n;
+  const copy = dict.submitForm;
+  const messages = dict.submitErrors;
+  const validate = (v: SubmissionValues) => validateSubmission(v, existingSlugs, messages);
   const [values, setValues] = useState(blank),
     [manualSlug, setManualSlug] = useState(false),
     [errors, setErrors] = useState<Record<string, string>>({}),
@@ -78,7 +91,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
   const set = (key: keyof SubmissionValues, value: SubmissionValues[keyof SubmissionValues]) =>
     setValues((v) => ({ ...v, [key]: value }));
   const check = (key: string) => {
-    const next = validateSubmission(values, existingSlugs);
+    const next = validate(values);
     setErrors((e) => ({ ...e, [key]: next[key] ?? "" }));
     setTouched((t) => ({ ...t, [key]: true }));
   };
@@ -120,7 +133,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > limit) {
       setErrors((e) => ({
         ...e,
-        [kind]: `Choose a PNG, JPEG or WebP under ${kind === "logo" ? "1 MB" : "4 MB"}.`,
+        [kind]: format(copy.uploadError, { limit: kind === "logo" ? "1 MB" : "4 MB" }),
       }));
       return;
     }
@@ -137,7 +150,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
   };
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const next = validateSubmission(values, existingSlugs);
+    const next = validate(values);
     setErrors(next as Record<string, string>);
     setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
     if (Object.values(next).some(Boolean)) {
@@ -146,7 +159,12 @@ export function SubmissionForm({ existingSlugs }: Props) {
     }
     try {
       const image = (u: Upload): ProjectImage | undefined =>
-        u ? { src: u.url, alt: `${values.name} ${u === logo ? "logo" : "cover"}` } : undefined;
+        u
+          ? {
+              src: u.url,
+              alt: format(u === logo ? copy.logoAlt : copy.coverAlt, { name: values.name.trim() }),
+            }
+          : undefined;
       setPreview({
         name: values.name.trim(),
         slug: values.slug,
@@ -175,29 +193,29 @@ export function SubmissionForm({ existingSlugs }: Props) {
       });
       setBuildError("");
     } catch {
-      setBuildError("We couldn’t build the preview. Please try again.");
+      setBuildError(copy.buildError);
     }
   };
   if (preview)
     return (
       <div className="submit-preview">
         <div className="notice" role="status">
-          <b>Preview only</b> — this listing has not been sent or saved. Closing this tab discards
-          it.
+          <b>{copy.previewOnlyTitle}</b>
+          {copy.previewOnlyBody}
         </div>
         <h2 ref={previewHeading} tabIndex={-1}>
-          Your project listing preview
+          {copy.previewHeading}
         </h2>
-        <ProjectShowcase project={preview} related={[]} preview />
+        <ProjectShowcase project={preview} related={[]} preview i18n={i18n} />
         <div className="submit-preview-actions">
           <button className="button-secondary" type="button" onClick={() => setPreview(null)}>
-            Edit details
+            {copy.editDetails}
           </button>
           <button
             className="button"
             type="button"
             onClick={() => {
-              if (confirm("Start over and clear all details and images?")) {
+              if (confirm(copy.confirmStartOver)) {
                 if (logo) URL.revokeObjectURL(logo.url);
                 if (cover) URL.revokeObjectURL(cover.url);
                 setLogo(null);
@@ -211,7 +229,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
               }
             }}
           >
-            Start over
+            {copy.startOver}
           </button>
         </div>
       </div>
@@ -220,12 +238,12 @@ export function SubmissionForm({ existingSlugs }: Props) {
     <div className="submit-layout">
       <form className="submission-form" noValidate onSubmit={submit}>
         <div className="notice submit-preview-notice">
-          <b>Preview mode:</b> nothing is uploaded or saved. Publishing opens when the database is
-          connected.
+          <b>{copy.previewModeTitle}</b>
+          {copy.previewModeBody}
         </div>
         {Object.values(errors).some(Boolean) && Object.values(touched).some(Boolean) ? (
           <div className="form-error submit-summary" role="alert" ref={firstInvalid} tabIndex={-1}>
-            <b>Check these fields before previewing:</b>
+            <b>{copy.summaryTitle}</b>
             <ul>
               {Object.entries(errors)
                 .filter(([, e]) => e)
@@ -238,11 +256,11 @@ export function SubmissionForm({ existingSlugs }: Props) {
           </div>
         ) : null}
         <section className="submit-section">
-          <h2>Basics</h2>
+          <h2>{copy.basics}</h2>
           {field(
             "name",
-            "Project name",
-            "Use the name people know, such as StellarX.",
+            copy.nameLabel,
+            copy.nameHint,
             <input
               {...attrs("name")}
               value={values.name}
@@ -255,11 +273,10 @@ export function SubmissionForm({ existingSlugs }: Props) {
           )}
           {field(
             "slug",
-            "Unique slug",
-            <>
-              Listing URL: /projects/{values.slug || "your-project"}. Availability is checked
-              against current listings only.
-            </>,
+            copy.slugLabel,
+            format(copy.slugHint, {
+              path: localizePath(lang, `/projects/${values.slug || copy.slugPlaceholder}`),
+            }),
             <input
               {...attrs("slug")}
               value={values.slug}
@@ -280,13 +297,16 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 set("slug", slugify(values.name));
               }}
             >
-              Reset to suggestion
+              {copy.resetSlug}
             </button>
           ) : null}
           {field(
             "shortDescription",
-            "Short description",
-            `One clear sentence; ${values.shortDescription.length}/${SHORT_DESCRIPTION_MAX} characters.`,
+            copy.shortDescriptionLabel,
+            format(copy.shortDescriptionHint, {
+              count: values.shortDescription.length,
+              max: SHORT_DESCRIPTION_MAX,
+            }),
             <input
               {...attrs("shortDescription")}
               value={values.shortDescription}
@@ -296,8 +316,11 @@ export function SubmissionForm({ existingSlugs }: Props) {
           )}
           {field(
             "description",
-            "Full description",
-            `Plain text with paragraph breaks; ${values.description.length}/${FULL_DESCRIPTION_MAX}.`,
+            copy.descriptionLabel,
+            format(copy.descriptionHint, {
+              count: values.description.length,
+              max: FULL_DESCRIPTION_MAX,
+            }),
             <textarea
               {...attrs("description")}
               value={values.description}
@@ -308,25 +331,25 @@ export function SubmissionForm({ existingSlugs }: Props) {
           )}
           {field(
             "category",
-            "Category",
-            "Choose the category that best fits the project.",
+            copy.categoryLabel,
+            copy.categoryHint,
             <select
               {...attrs("category")}
               value={values.category}
               onChange={(e) => set("category", e.target.value)}
             >
-              <option value="">Choose a category</option>
-              {projectCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
+              <option value="">{copy.categoryPlaceholder}</option>
+              {projectCategoryIds.map((id) => (
+                <option key={id} value={id}>
+                  {categoryLabel(dict, id)}
                 </option>
               ))}
             </select>,
           )}
           <fieldset className="submit-choice">
-            <legend>Project status</legend>
-            <p className="submit-hint">Choose the current stage. This is required.</p>
-            {projectStatuses.map((s) => (
+            <legend>{copy.statusLegend}</legend>
+            <p className="submit-hint">{copy.statusHint}</p>
+            {projectStatusIds.map((id) => ({ id, ...dict.catalog.statuses[id] })).map((s) => (
               <label key={s.id} className="submit-radio">
                 <input
                   id={`status-${s.id}`}
@@ -338,7 +361,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                     setTouched((t) => ({ ...t, status: true }));
                     setErrors((e) => ({
                       ...e,
-                      status: validateSubmission(values, existingSlugs).status ?? "",
+                      status: validate(values).status ?? "",
                     }));
                   }}
                   onChange={() => set("status", s.id)}
@@ -355,18 +378,16 @@ export function SubmissionForm({ existingSlugs }: Props) {
           </fieldset>
         </section>
         <section className="submit-section">
-          <h2>Media</h2>
+          <h2>{copy.media}</h2>
           {(["logo", "cover"] as const).map((kind) => {
             const item = kind === "logo" ? logo : cover;
             return (
               <div className="field" key={kind}>
                 <label htmlFor={`${kind}-file`}>
-                  {kind === "logo" ? "Project logo" : "Cover image"}
+                  {kind === "logo" ? copy.logoLabel : copy.coverLabel}
                 </label>
                 <small id={`${kind}-file-hint`}>
-                  {kind === "logo"
-                    ? "PNG, JPEG or WebP, up to 1 MB. Square recommended."
-                    : "PNG, JPEG or WebP, up to 4 MB. Recommend 1600 × 900; at least 1200 px wide."}
+                  {kind === "logo" ? copy.logoHint : copy.coverHint}
                 </small>
                 <input
                   id={`${kind}-file`}
@@ -380,16 +401,21 @@ export function SubmissionForm({ existingSlugs }: Props) {
                   <div className="submit-image-preview">
                     {/* Blob URLs are local previews and are not available to next/image optimization. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.url} alt={`${values.name || "Project"} ${kind} preview`} />
+                    <img
+                      src={item.url}
+                      alt={format(kind === "logo" ? copy.logoPreviewAlt : copy.coverPreviewAlt, {
+                        name: values.name.trim() || copy.imageNameFallback,
+                      })}
+                    />
                     <button
                       type="button"
                       className="button-secondary"
                       onClick={() => upload(kind, null)}
                     >
-                      Remove
+                      {copy.remove}
                     </button>
                     <label className="button-secondary" htmlFor={`${kind}-file`}>
-                      Replace
+                      {copy.replace}
                     </label>
                   </div>
                 ) : null}
@@ -399,12 +425,12 @@ export function SubmissionForm({ existingSlugs }: Props) {
           })}
         </section>
         <section className="submit-section">
-          <h2>Details</h2>
+          <h2>{copy.details}</h2>
           <fieldset className="submit-choice">
-            <legend>Stellar technologies</legend>
-            <p className="submit-hint">Select the Stellar features your project uses. Optional.</p>
+            <legend>{copy.techLegend}</legend>
+            <p className="submit-hint">{copy.techHint}</p>
             <div className="submit-tech-grid">
-              {stellarTechnologies.map((t) => (
+              {stellarTechnologyIds.map((id) => ({ id, ...dict.catalog.technologies[id] })).map((t) => (
                 <label key={t.id} className="submit-check">
                   <input
                     id={`tech-${t.id}`}
@@ -428,7 +454,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
             </div>
           </fieldset>
           <div className="field">
-            <label htmlFor="tag-entry">Technology tags</label>
+            <label htmlFor="tag-entry">{copy.tagsLabel}</label>
             <div className="submit-tag-entry">
               <input
                 id="tag-entry"
@@ -450,19 +476,17 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 disabled={values.tags.length >= 8}
                 onClick={addTag}
               >
-                Add tag
+                {copy.addTag}
               </button>
             </div>
-            <small id="tags-hint">
-              Up to 8 tags, 24 characters each. Press Enter or comma to add. Example: TypeScript.
-            </small>
+            <small id="tags-hint">{copy.tagsHint}</small>
             <div className="submit-tags">
               {values.tags.map((tag) => (
                 <span className="chip" key={tag}>
                   {tag}
                   <button
                     type="button"
-                    aria-label={`Remove ${tag}`}
+                    aria-label={format(copy.removeTag, { tag })}
                     onClick={() =>
                       set(
                         "tags",
@@ -479,22 +503,12 @@ export function SubmissionForm({ existingSlugs }: Props) {
           </div>
         </section>
         <section className="submit-section">
-          <h2>Links</h2>
+          <h2>{copy.links}</h2>
           {(
             [
-              ["website", "Official website", "example.com", "Your project’s main website."],
-              [
-                "github",
-                "GitHub repository",
-                "github.com/owner/repo",
-                "Use the repository URL, for example github.com/stellar/example.",
-              ],
-              [
-                "demo",
-                "Demo URL",
-                "demo.example.com",
-                "Optional live demo or product walkthrough.",
-              ],
+              ["website", copy.websiteLabel, "example.com", copy.websiteHint],
+              ["github", copy.githubLabel, "github.com/owner/repo", copy.githubHint],
+              ["demo", copy.demoLabel, "demo.example.com", copy.demoHint],
             ] as const
           ).map(([key, label, placeholder, hint]) =>
             field(
@@ -513,23 +527,21 @@ export function SubmissionForm({ existingSlugs }: Props) {
           )}
         </section>
         <section className="submit-section">
-          <h2>Team</h2>
-          <p className="submit-hint">
-            Add at least one team member. Up to eight people can be listed.
-          </p>
+          <h2>{copy.team}</h2>
+          <p className="submit-hint">{copy.teamHint}</p>
           {values.team.map((member, i) => (
             <div className="submit-member" key={i}>
-              <h3>Member {i + 1}</h3>
+              <h3>{format(copy.member, { number: i + 1 })}</h3>
               {(["name", "role", "username", "url"] as const).map((k) => (
                 <div className="field" key={k}>
                   <label htmlFor={`member-${i}-${k}`}>
                     {k === "name"
-                      ? "Name"
+                      ? copy.memberName
                       : k === "role"
-                        ? "Role"
+                        ? copy.memberRole
                         : k === "username"
-                          ? `${productName} username`
-                          : "Profile URL"}
+                          ? format(copy.memberUsername, { product: productName })
+                          : copy.memberUrl}
                   </label>
                   <input
                     id={`member-${i}-${k}`}
@@ -539,9 +551,9 @@ export function SubmissionForm({ existingSlugs }: Props) {
                     required={k === "name" && i === 0}
                     placeholder={
                       k === "role"
-                        ? "Founder"
+                        ? copy.memberRolePlaceholder
                         : k === "username"
-                          ? "username"
+                          ? copy.memberUsernamePlaceholder
                           : k === "url"
                             ? "example.com"
                             : ""
@@ -556,13 +568,13 @@ export function SubmissionForm({ existingSlugs }: Props) {
                   <small id={`member-${i}-${k}-hint`}>
                     {k === "name"
                       ? i === 0
-                        ? "Required; use their display name."
-                        : "Use their display name."
+                        ? copy.memberNameHintFirst
+                        : copy.memberNameHint
                       : k === "role"
-                        ? "Optional, such as Founder or Engineer."
+                        ? copy.memberRoleHint
                         : k === "username"
-                          ? `Optional ${productName} account name.`
-                          : "Optional public profile URL, such as example.com."}
+                          ? format(copy.memberUsernameHint, { product: productName })
+                          : copy.memberUrlHint}
                   </small>
                   {errors[`team.${i}.${k}`] ? (
                     <small id={`member-${i}-${k}-error`} className="field-error">
@@ -582,7 +594,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                     )
                   }
                 >
-                  Remove member
+                  {copy.removeMember}
                 </button>
               ) : null}
             </div>
@@ -595,7 +607,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 set("team", [...values.team, { name: "", role: "", username: "", url: "" }])
               }
             >
-              <Icon name="plus" /> Add team member
+              <Icon name="plus" /> {copy.addMember}
             </button>
           ) : null}
           {errors.team && touched.team ? <p className="field-error">{errors.team}</p> : null}
@@ -606,24 +618,19 @@ export function SubmissionForm({ existingSlugs }: Props) {
           </p>
         ) : null}
         <button className="button submit-preview-button" type="submit">
-          Preview listing <Icon name="arrowRight" />
+          {copy.previewButton} <Icon name="arrowRight" />
         </button>
       </form>
       <aside className="submit-guidance">
-        <h2>Listing checklist</h2>
-        <p>Clear details help people understand what you’re building and how to try it.</p>
+        <h2>{copy.checklistTitle}</h2>
+        <p>{copy.checklistIntro}</p>
         <ul>
-          <li>Describe the project in one sentence</li>
-          <li>Add a working website, GitHub repository or demo</li>
-          <li>Include a logo and wide cover image</li>
-          <li>Share the people behind the project</li>
+          {copy.checklistItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
         </ul>
-        <p className="submit-guidance-note">
-          Your preview stays in this tab. No images or details are sent or saved.
-        </p>
-        <p className="submit-guidance-note">
-          Listings are for projects built on, or for, the Stellar network.
-        </p>
+        <p className="submit-guidance-note">{copy.checklistNoteLocal}</p>
+        <p className="submit-guidance-note">{copy.checklistNoteScope}</p>
         <BuiltOnStellar className="submit-built-on" />
       </aside>
     </div>

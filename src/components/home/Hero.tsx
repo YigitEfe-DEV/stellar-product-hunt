@@ -1,26 +1,29 @@
 import Link from "next/link";
 import { HeroSky } from "@/components/space/HeroSky";
 import { Icon } from "@/components/ui/Icon";
+import { localizePath } from "@/i18n/config";
+import { getI18n } from "@/i18n/server";
 
-export function Hero() {
+export async function Hero() {
+  const { lang, dict } = await getI18n();
+  const { hero } = dict;
   return (
     <section className="hero" aria-labelledby="hero-title">
       <HeroSky />
       <div className="hero-copy container">
-        <p className="eyebrow">Stellar ecosystem directory</p>
+        <p className="eyebrow">{hero.eyebrow}</p>
         <h1 id="hero-title">
-          Find what’s being built on <em>Stellar.</em>
+          {hero.titleBefore}
+          <em>{hero.titleEmphasis}</em>
+          {hero.titleAfter}
         </h1>
-        <p className="lede">
-          A community directory of Stellar projects and the builders behind them. Browse by
-          category, upvote what you use, and list your own work.
-        </p>
+        <p className="lede">{hero.lede}</p>
         <div className="hero-actions">
           <Link href="#discover" className="button">
-            Explore projects <Icon name="arrowDown" />
+            {hero.explore} <Icon name="arrowDown" />
           </Link>
-          <Link href="/submit" className="button-secondary">
-            Submit a project
+          <Link href={localizePath(lang, "/submit")} className="button-secondary">
+            {hero.submit}
           </Link>
         </div>
       </div>

@@ -2,10 +2,13 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { localizePath, toLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { format } from "@/i18n/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "./errors";
-import { safeRedirectPath } from "./redirect";
+import { homePath, safeRedirectPath } from "./redirect";
 
 export type AuthFormState = {
   error?: string;
@@ -17,23 +20,29 @@ export type AuthFormState = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
-const NOT_CONFIGURED: AuthFormState = {
-  error: "Authentication isn’t configured yet. Add the Supabase keys to .env.local.",
-};
 
 function field(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
 }
 
-function validateEmail(email: string) {
-  return EMAIL_PATTERN.test(email) ? null : "Enter a valid email address.";
+// Server Actions cannot read the [lang] root param, so every auth form sends
+// the page locale in a hidden "lang" field. Unknown values fall back to English.
+function localeOf(formData: FormData) {
+  const lang = toLocale(field(formData, "lang"));
+  return { lang, copy: getDictionary(lang).auth };
 }
 
-function validatePassword(password: string) {
+type AuthCopy = ReturnType<typeof localeOf>["copy"];
+
+function validateEmail(email: string, copy: AuthCopy) {
+  return EMAIL_PATTERN.test(email) ? null : copy.messages.invalidEmail;
+}
+
+function validatePassword(password: string, copy: AuthCopy) {
   return password.length >= MIN_PASSWORD_LENGTH
     ? null
-    : `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`;
+    : format(copy.messages.passwordLength, { min: MIN_PASSWORD_LENGTH });
 }
 
 // Absolute URL of this site, used for links in auth emails and OAuth.
@@ -46,25 +55,28 @@ async function siteOrigin() {
   return `${protocol}://${host}`;
 }
 
+// `next` is a public, already localized path ("/tr/submit"), so links in
+// auth emails bring people back to the language they signed up in.
 function callbackUrl(origin: string, next: string) {
   return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
 }
 
 export async function signIn(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const { lang, copy } = localeOf(formData);
   const email = field(formData, "email").trim();
   const password = field(formData, "password");
-  const next = safeRedirectPath(field(formData, "next"));
+  const next = safeRedirectPath(field(formData, "next"), homePath(lang));
 
-  const invalid = validateEmail(email) ?? (password ? null : "Enter your password.");
+  const invalid = validateEmail(email, copy) ?? (password ? null : copy.messages.enterPassword);
   if (invalid) return { error: invalid, email };
-  if (!isSupabaseConfigured()) return { ...NOT_CONFIGURED, email };
+  if (!isSupabaseConfigured()) return { error: copy.messages.notConfigured, email };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return {
-      error: authErrorMessage(error),
+      error: authErrorMessage(error, copy),
       email,
       unconfirmed: error.code === "email_not_confirmed",
     };
@@ -74,13 +86,14 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
 }
 
 export async function signUp(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const { lang, copy } = localeOf(formData);
   const email = field(formData, "email").trim();
   const password = field(formData, "password");
-  const next = safeRedirectPath(field(formData, "next"));
+  const next = safeRedirectPath(field(formData, "next"), homePath(lang));
 
-  const invalid = validateEmail(email) ?? validatePassword(password);
+  const invalid = validateEmail(email, copy) ?? validatePassword(password, copy);
   if (invalid) return { error: invalid, email };
-  if (!isSupabaseConfigured()) return { ...NOT_CONFIGURED, email };
+  if (!isSupabaseConfigured()) return { error: copy.messages.notConfigured, email };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -89,42 +102,42 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
     options: { emailRedirectTo: callbackUrl(await siteOrigin(), next) },
   });
 
-  if (error) return { error: authErrorMessage(error), email };
+  if (error) return { error: authErrorMessage(error, copy), email };
 
   // Email confirmation disabled in Supabase: the user is signed in already.
   if (data.session) redirect(next);
 
   // Supabase returns the same response for new and existing addresses, so
   // the message does not reveal whether an account exists.
-  return {
-    success: `We sent a confirmation link to ${email}. Open it to activate your account.`,
-    email,
-  };
+  return { success: format(copy.messages.confirmationSent, { email }), email };
 }
 
 export async function resendConfirmation(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { lang, copy } = localeOf(formData);
   const email = field(formData, "email").trim();
-  const invalid = validateEmail(email);
+  const invalid = validateEmail(email, copy);
   if (invalid) return { error: invalid, email };
-  if (!isSupabaseConfigured()) return { ...NOT_CONFIGURED, email };
+  if (!isSupabaseConfigured()) return { error: copy.messages.notConfigured, email };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: callbackUrl(await siteOrigin(), "/") },
+    options: { emailRedirectTo: callbackUrl(await siteOrigin(), homePath(lang)) },
   });
 
-  if (error) return { error: authErrorMessage(error), email };
-  return { success: `A new confirmation link is on its way to ${email}.`, email };
+  if (error) return { error: authErrorMessage(error, copy), email };
+  return { success: format(copy.messages.confirmationResent, { email }), email };
 }
 
 export async function signInWithGitHub(formData: FormData) {
-  const next = safeRedirectPath(field(formData, "next"));
-  if (!isSupabaseConfigured()) redirect("/login?error=oauth");
+  const { lang } = localeOf(formData);
+  const next = safeRedirectPath(field(formData, "next"), homePath(lang));
+  const failure = `${localizePath(lang, "/login")}?error=oauth`;
+  if (!isSupabaseConfigured()) redirect(failure);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -132,7 +145,7 @@ export async function signInWithGitHub(formData: FormData) {
     options: { redirectTo: callbackUrl(await siteOrigin(), next) },
   });
 
-  if (error || !data.url) redirect("/login?error=oauth");
+  if (error || !data.url) redirect(failure);
   redirect(data.url);
 }
 
@@ -140,46 +153,47 @@ export async function requestPasswordReset(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { lang, copy } = localeOf(formData);
   const email = field(formData, "email").trim();
-  const invalid = validateEmail(email);
+  const invalid = validateEmail(email, copy);
   if (invalid) return { error: invalid, email };
-  if (!isSupabaseConfigured()) return { ...NOT_CONFIGURED, email };
+  if (!isSupabaseConfigured()) return { error: copy.messages.notConfigured, email };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: callbackUrl(await siteOrigin(), "/reset-password"),
+    redirectTo: callbackUrl(await siteOrigin(), localizePath(lang, "/reset-password")),
   });
 
-  if (error) return { error: authErrorMessage(error), email };
-  return {
-    success: `If an account exists for ${email}, a reset link is on its way.`,
-    email,
-  };
+  if (error) return { error: authErrorMessage(error, copy), email };
+  return { success: format(copy.messages.resetSent, { email }), email };
 }
 
 export async function updatePassword(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { copy } = localeOf(formData);
   const password = field(formData, "password");
   const confirm = field(formData, "confirmPassword");
 
   const invalid =
-    validatePassword(password) ?? (password === confirm ? null : "The passwords don’t match.");
+    validatePassword(password, copy) ??
+    (password === confirm ? null : copy.messages.passwordMismatch);
   if (invalid) return { error: invalid };
-  if (!isSupabaseConfigured()) return NOT_CONFIGURED;
+  if (!isSupabaseConfigured()) return { error: copy.messages.notConfigured };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
 
-  if (error) return { error: authErrorMessage(error) };
-  return { success: "Your password has been updated. You’re signed in." };
+  if (error) return { error: authErrorMessage(error, copy) };
+  return { success: copy.messages.passwordUpdated };
 }
 
-export async function signOut() {
+export async function signOut(formData: FormData) {
+  const { lang } = localeOf(formData);
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
   }
-  redirect("/");
+  redirect(homePath(lang));
 }

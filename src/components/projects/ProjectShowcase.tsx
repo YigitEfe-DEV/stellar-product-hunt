@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { localizePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 import {
   categoryLabel,
   getTechnology,
@@ -21,71 +24,38 @@ import { UpvoteButton } from "./UpvoteButton";
 // `preview` the listing is not published yet, so upvoting is replaced by a
 // note, empty sections show a hint for the submitter, and headings start
 // two levels lower (the title sits under the submit page's "Preview" h2).
-
-// Every user-visible string in this component, in one place for i18n.
-const copy = {
-  untitled: "Untitled project",
-  newTab: " (opens in a new tab)",
-  visitWebsite: "Visit website",
-  tryDemo: "Try demo",
-  viewSource: "GitHub",
-  upvote: "Upvote",
-  upvoteNote: "Upvotes open after publishing",
-  imageCredit: (credit: string) => `Image: ${credit}`,
-  detailsLabel: "Project details",
-  keyFacts: "Key facts",
-  status: "Status",
-  category: "Category",
-  listing: "Listing",
-  team: "Team",
-  listingSeed: "Seed listing",
-  listingPreview: "Preview, not published",
-  listingSubmitted: "Submitted by the team",
-  teamSeed: "Named once the team submits its listing",
-  links: "Links",
-  linkWebsite: "Website",
-  linkGithub: "GitHub",
-  linkDemo: "Demo",
-  groupTry: "Try it",
-  groupSource: "Source",
-  groupCommunity: "Community",
-  groupDocs: "Docs",
-  about: "About",
-  seedTitle: "Seed listing.",
-  seedBody:
-    "We added this project from public information: its name, one-line description, category and official website. The full story, team and screenshots appear once the team submits the listing.",
-  noDescription: "No description yet.",
-  builtWith: "Built with",
-  technologiesLabel: "Stellar technologies",
-  tagsLabel: "Tags",
-  noTechnologies: "No Stellar technologies listed yet.",
-  moreIn: (category: string) => `More in ${category}`,
-  seeAll: (category: string) => `See all ${category}`,
-};
+// Copy comes in through `i18n` (dict.showcase): the project page passes the
+// server dictionary, the submission preview the one from useI18n().
 
 type LinkKey = keyof ProjectLinks;
+type ShowcaseCopy = Dictionary["showcase"];
 
-const linkMeta: Record<LinkKey, { label: string; icon: IconName }> = {
-  demo: { label: copy.linkDemo, icon: "external" },
-  website: { label: copy.linkWebsite, icon: "external" },
-  github: { label: copy.linkGithub, icon: "github" },
-};
+function linkMeta(copy: ShowcaseCopy): Record<LinkKey, { label: string; icon: IconName }> {
+  return {
+    demo: { label: copy.linkDemo, icon: "external" },
+    website: { label: copy.linkWebsite, icon: "external" },
+    github: { label: copy.linkGithub, icon: "github" },
+  };
+}
 
 // Links grouped by what the visitor wants to do. Community and Docs have no
 // fields in ProjectLinks yet, so they stay empty and are never rendered;
 // add keys here once the data model has them.
-const linkGroups: { id: string; label: string; keys: LinkKey[] }[] = [
-  { id: "try", label: copy.groupTry, keys: ["demo", "website"] },
-  { id: "source", label: copy.groupSource, keys: ["github"] },
-  { id: "community", label: copy.groupCommunity, keys: [] },
-  { id: "docs", label: copy.groupDocs, keys: [] },
-];
+function linkGroups(copy: ShowcaseCopy): { id: string; label: string; keys: LinkKey[] }[] {
+  return [
+    { id: "try", label: copy.groupTry, keys: ["demo", "website"] },
+    { id: "source", label: copy.groupSource, keys: ["github"] },
+    { id: "community", label: copy.groupCommunity, keys: [] },
+    { id: "docs", label: copy.groupDocs, keys: [] },
+  ];
+}
 
 type ProjectShowcaseProps = {
   project: Project;
   // Same-category projects for "More in {category}". The preview passes [].
   related: Project[];
   preview?: boolean;
+  i18n: { lang: Locale; dict: Dictionary };
 };
 
 // Shows "example.com/path" for a link; falls back to the raw text when a
@@ -107,28 +77,32 @@ function paragraphs(text: string | undefined) {
     .filter(Boolean);
 }
 
-function NewTabNote() {
-  return <span className="visually-hidden">{copy.newTab}</span>;
+function NewTabNote({ text }: { text: string }) {
+  return <span className="visually-hidden">{text}</span>;
 }
 
-export function ProjectShowcase({ project, related, preview = false }: ProjectShowcaseProps) {
+export function ProjectShowcase({ project, related, preview = false, i18n }: ProjectShowcaseProps) {
+  const { lang, dict } = i18n;
+  const copy = dict.showcase;
+  const newTab = dict.common.newTab;
   // In the preview the submit page's "Preview" h2 sits above the title.
   const Title = preview ? "h3" : "h1";
   const Heading = preview ? "h4" : "h2";
   const Subheading = preview ? "h5" : "h3";
   const idPrefix = `showcase-${project.slug || "preview"}`;
   const isSeed = project.source === "seed";
-  const category = categoryLabel(project.category);
+  const category = categoryLabel(dict, project.category);
   const about = paragraphs(project.description);
   const technologies = project.stellarTechnologies
-    .map((id) => getTechnology(id))
+    .map((id) => getTechnology(dict, id))
     .filter((technology) => technology !== undefined);
 
   const href = (key: LinkKey) => project.links[key]?.trim() || undefined;
-  const groups = linkGroups.flatMap((group) => {
+  const meta = linkMeta(copy);
+  const groups = linkGroups(copy).flatMap((group) => {
     const links = group.keys.flatMap((key) => {
       const url = href(key);
-      return url ? [{ key, url, ...linkMeta[key] }] : [];
+      return url ? [{ key, url, ...meta[key] }] : [];
     });
     return links.length > 0 ? [{ ...group, links }] : [];
   });
@@ -179,7 +153,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
               rel="noopener noreferrer"
             >
               {primary.label} <Icon name="external" />
-              <NewTabNote />
+              <NewTabNote text={newTab} />
             </a>
           ) : null}
           {preview ? (
@@ -190,7 +164,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
           {github ? (
             <a className="button-secondary" href={github} target="_blank" rel="noopener noreferrer">
               <Icon name="github" /> {copy.viewSource}
-              <NewTabNote />
+              <NewTabNote text={newTab} />
             </a>
           ) : null}
         </div>
@@ -212,7 +186,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
             />
           </div>
           {project.cover.credit ? (
-            <figcaption>{copy.imageCredit(project.cover.credit)}</figcaption>
+            <figcaption>{format(copy.imageCredit, { credit: project.cover.credit })}</figcaption>
           ) : null}
         </figure>
       ) : null}
@@ -230,14 +204,14 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
               <div>
                 <dt>{copy.status}</dt>
                 <dd>
-                  <span className="showcase-detail-value">{statusLabel(project.status)}</span>
-                  <span className="showcase-detail-note">{statusDescription(project.status)}</span>
+                  <span className="showcase-detail-value">{statusLabel(dict, project.status)}</span>
+                  <span className="showcase-detail-note">{statusDescription(dict, project.status)}</span>
                 </dd>
               </div>
               <div>
                 <dt>{copy.category}</dt>
                 <dd>
-                  <Link className="showcase-detail-link" href={categoryHref(project.category)}>
+                  <Link className="showcase-detail-link" href={categoryHref(lang, project.category)}>
                     {category}
                   </Link>
                 </dd>
@@ -272,7 +246,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
                           <span className="showcase-link-label">{link.label}</span>
                           <span className="showcase-link-url">{displayUrl(link.url)}</span>
                           <Icon name={link.icon} />
-                          <NewTabNote />
+                          <NewTabNote text={newTab} />
                         </a>
                       </li>
                     ))}
@@ -348,7 +322,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
                 <li key={`${member.name}-${index}`}>
                   <span className="showcase-member">
                     {member.username ? (
-                      <Link href={`/u/${member.username}`}>{member.name}</Link>
+                      <Link href={localizePath(lang, `/u/${member.username}`)}>{member.name}</Link>
                     ) : (
                       <span>{member.name}</span>
                     )}
@@ -362,7 +336,7 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
                       rel="noopener noreferrer"
                     >
                       {displayUrl(member.url)} <Icon name="external" size={14} />
-                      <NewTabNote />
+                      <NewTabNote text={newTab} />
                     </a>
                   ) : null}
                 </li>
@@ -376,10 +350,10 @@ export function ProjectShowcase({ project, related, preview = false }: ProjectSh
         <section className="showcase-related" aria-labelledby={`${idPrefix}-related`}>
           <div className="showcase-related-head">
             <Heading className="showcase-heading" id={`${idPrefix}-related`}>
-              {copy.moreIn(category)}
+              {format(copy.moreIn, { category })}
             </Heading>
-            <Link className="showcase-related-all" href={categoryHref(project.category)}>
-              {copy.seeAll(category)} <Icon name="arrowRight" size={14} />
+            <Link className="showcase-related-all" href={categoryHref(lang, project.category)}>
+              {format(copy.seeAll, { category })} <Icon name="arrowRight" size={14} />
             </Link>
           </div>
           <ul className="project-list">

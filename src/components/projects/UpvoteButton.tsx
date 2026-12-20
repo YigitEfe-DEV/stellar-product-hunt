@@ -1,6 +1,8 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
+import { useI18n } from "@/i18n/client";
+import { format } from "@/i18n/format";
 import { useUpvotes } from "@/lib/votes";
 
 type UpvoteButtonProps = {
@@ -12,6 +14,7 @@ type UpvoteButtonProps = {
 };
 
 export function UpvoteButton({ slug, name, size = "md", label }: UpvoteButtonProps) {
+  const { dict } = useI18n();
   const { hasVoted, toggle } = useUpvotes();
   const voted = hasVoted(slug);
 
@@ -20,7 +23,7 @@ export function UpvoteButton({ slug, name, size = "md", label }: UpvoteButtonPro
       type="button"
       className={`upvote upvote-${size}${voted ? " is-voted" : ""}`}
       aria-pressed={voted}
-      aria-label={`Upvote ${name}`}
+      aria-label={format(dict.discover.upvote, { name })}
       onClick={() => toggle(slug)}
     >
       <Icon name="upvote" size={size === "lg" ? 20 : 18} />
