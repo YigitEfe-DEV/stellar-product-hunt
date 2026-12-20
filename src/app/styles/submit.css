@@ -238,3 +238,29 @@
 .submit-summary:focus {
   outline: none;
 }
+
+.submit-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.submit-form-actions .submit-preview-button {
+  margin-top: 0;
+}
+
+.submit-danger {
+  margin-top: 32px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+.submit-delete-button {
+  margin-top: 12px;
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+.submit-delete-button:hover {
+  border-color: var(--danger-border);
+  background: var(--danger-surface);
+}

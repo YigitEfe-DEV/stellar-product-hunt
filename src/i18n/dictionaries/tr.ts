@@ -100,6 +100,11 @@ export const tr: Dictionary = {
   project: {
     breadcrumb: "Sayfa yolu",
     allProjects: "Tüm projeler",
+    editProject: "Projeyi düzenle",
+    editMetaTitle: "{name} düzenle",
+    editTitle: "{name} projesini düzenle",
+    editLede: "Kayıt bilgilerini, bağlantıları, ekibi ya da görselleri güncelle.",
+    backToProject: "Projeye dön",
   },
   showcase: {
     untitled: "Adsız proje",
@@ -186,13 +191,16 @@ export const tr: Dictionary = {
   },
   submit: {
     metaTitle: "Proje gönder",
-    metaDescription: "Stellar projenin kaydını önizle.",
+    metaDescription: "Stellar projeni gönder ya da önizle.",
     eyebrow: "Proje gönder",
     title: "Ne geliştirdiğini toplulukla paylaş",
     lede: "Bir kayıt önizlemesi oluştur, projenin nasıl görüneceğine bak.",
+    ledePublish: "Projeni Stellar topluluğuyla paylaş. Yayımlamadan önce nasıl görüneceğini önizle.",
     signedInTitle: "Giriş yaptın.",
     signedInBody: " Veritabanı bağlandığında yayımlamaya hazırsın.",
+    signedInPublishBody: " Proje bilgilerini doldur, sayfayı önizle ve dizinde yayımla.",
     accountNeeded: "Yayımlamak için bir hesap gerekecek.",
+    accountNeededPublish: "Projeni yayımlamak için giriş yap ya da önce yerel olarak önizle.",
     createAccount: "Hesap oluştur",
     or: "ya da",
     logIn: "giriş yap",
@@ -200,6 +208,8 @@ export const tr: Dictionary = {
   submitForm: {
     previewOnlyTitle: "Yalnızca önizleme",
     previewOnlyBody: " — bu kayıt gönderilmedi ve kaydedilmedi. Sekmeyi kapatırsan silinir.",
+    previewReadyTitle: "Yayımlamaya hazır",
+    previewReadyBody: " — kaydının aşağıda nasıl göründüğünü kontrol et, ardından dizinde yayımla.",
     previewHeading: "Proje kaydının önizlemesi",
     editDetails: "Bilgileri düzenle",
     startOver: "Baştan başla",
@@ -207,6 +217,7 @@ export const tr: Dictionary = {
     previewModeTitle: "Önizleme modu:",
     previewModeBody: " hiçbir şey yüklenmez ya da kaydedilmez. Veritabanı bağlandığında yayımlama açılacak.",
     summaryTitle: "Önizlemeden önce şu alanları kontrol et:",
+    publishSummaryTitle: "Devam etmeden önce şu alanları kontrol et:",
     basics: "Temel bilgiler",
     nameLabel: "Proje adı",
     nameHint: "İnsanların bildiği adı kullan, örneğin StellarX.",
@@ -269,6 +280,15 @@ export const tr: Dictionary = {
     addMember: "Ekip üyesi ekle",
     buildError: "Önizleme oluşturulamadı. Tekrar dene.",
     previewButton: "Kaydı önizle",
+    publishButton: "Projeyi yayımla",
+    publishing: "Yayımlanıyor…",
+    saveChanges: "Değişiklikleri kaydet",
+    saving: "Kaydediliyor…",
+    deleteProject: "Projeyi sil",
+    deleting: "Siliniyor…",
+    confirmDelete: "Bu proje kaydı kalıcı olarak silinsin mi? Bu işlem geri alınamaz.",
+    dangerTitle: "Kaydı sil",
+    dangerBody: "Bir kaydı kaldırdığında proje ve yüklenen görselleri dizinden silinir.",
     checklistTitle: "Kayıt kontrol listesi",
     checklistIntro:
       "Net bilgiler, insanların ne geliştirdiğini ve onu nasıl deneyebileceklerini anlamasını kolaylaştırır.",
@@ -279,6 +299,8 @@ export const tr: Dictionary = {
       "Projenin arkasındaki insanları tanıt",
     ],
     checklistNoteLocal: "Önizlemen bu sekmede kalır. Hiçbir görsel ya da bilgi gönderilmez veya kaydedilmez.",
+    checklistNotePublished:
+      "Yayımlanan projeler dizinde ve profilinde görünür. İstediğin zaman düzenleyebilir ya da silebilirsin.",
     checklistNoteScope: "Kayıtlar, Stellar ağı üzerinde ya da Stellar ağı için geliştirilen projelere açık.",
   },
   submitErrors: {
@@ -303,6 +325,16 @@ export const tr: Dictionary = {
     memberName: "{label}: bir ad ekle ya da bu üyeyi kaldır.",
     memberUsername: "{label}: kullanıcı adı 3–30 karakter olmalı; küçük harf, rakam, - ya da _ kullan.",
     memberUrl: "{label}: geçerli bir profil adresi gir, örneğin example.com.",
+    notConfigured: "Bu ortamda Supabase yapılandırılmadığı için yayımlama kullanılamıyor.",
+    sessionEnded: "Oturumun sona erdi. Projeni kaydetmek için tekrar giriş yap.",
+    profileMissing:
+      "Geliştirici profilin henüz oluşturulmadı. Profil veritabanı migration’ının uygulandığından emin ol.",
+    imageUploadFailed:
+      "Görsel yüklenemedi. project-media depolama alanını kontrol edip tekrar dene.",
+    saveFailed: "Proje şu anda kaydedilemedi. Lütfen tekrar dene.",
+    deleteFailed: "Proje şu anda silinemedi. Lütfen tekrar dene.",
+    notOwner: "Bu projeyi düzenleme yetkin yok.",
+    invalidPayload: "Bazı alanların biçimi geçersiz. Formu kontrol edip tekrar dene.",
   },
   auth: {
     login: {
@@ -397,8 +429,9 @@ export const tr: Dictionary = {
     joined: "Katılım: {date}",
     projects: "Projeler",
     emptyTitle: "Henüz proje yok.",
-    emptyBody: "Proje gönderimi açıldığında bu geliştiricinin projeleri burada listelenecek.",
+    emptyBody: "Bu geliştiricinin yayımladığı projeler burada görünür.",
     editProfile: "Profili düzenle",
+    submitProject: "Proje gönder",
   },
   settings: {
     metaTitle: "Profili düzenle",

@@ -65,6 +65,8 @@ export type ProjectTeamMember = {
 export type ProjectSource = "seed" | "preview" | "submitted";
 
 export type Project = {
+  id?: string;
+  ownerId?: string;
   slug: string;
   name: string;
   // One line, shown in lists. Max 120 characters.
@@ -81,6 +83,9 @@ export type Project = {
   links: ProjectLinks;
   team: ProjectTeamMember[];
   source: ProjectSource;
+  isFeatured?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type SortOption = "top" | "name";

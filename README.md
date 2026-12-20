@@ -12,12 +12,13 @@ Stellar Product Hunt helps the Stellar community find useful projects and helps 
 - Search the project directory and switch between trending and newest
 - Ranked project list with category filters, search and sort kept in the URL
 - Editorial project pages at `/projects/<slug>` (logo, cover, story, status, Stellar technologies, links, team)
-- A submission form at `/submit` with validation, slug suggestion and image previews. It renders a local preview only: nothing is saved until projects move to Supabase
+- A submission form at `/submit` with validation, slug suggestion, image previews, and Supabase publishing (falls back to local preview when Supabase is not configured)
+- Owner-managed project editing and deletion at `/projects/<slug>/edit` with logo and cover image uploads in Supabase Storage (`project-media`)
 - Upvotes (kept in the browser session until account voting, Phase 6)
-- Builder profiles at `/u/<username>` with an edit page
+- Builder profiles at `/u/<username>` showing published projects, plus an edit page
 - Accounts: email and password sign-up with email confirmation, GitHub sign-in, password reset, persistent sessions and an account menu
 - Responsive, dark-first interface using the Stellar Product Hunt palette
-- Planned: developer profiles, project publishing, comments, and ambassador verification
+- Planned: featured/trending/newest discovery, persistent voting, comments, ambassador verification, and admin moderation
 
 ## Stack
 
@@ -60,6 +61,7 @@ See `.env.example`. Never commit `.env.local` or production secrets.
 
 - `src/lib/supabase/client.ts`: `createClient()` for Client Components (`createBrowserClient`).
 - `src/lib/supabase/server.ts`: async `createClient()` for Server Components, Server Functions and Route Handlers (`createServerClient` with Next.js cookies). Marked `server-only`.
+- `src/lib/supabase/public.ts`: `createPublicClient()` for cookie-less public reads inside Next.js `'use cache'` scopes and sitemap generation. Marked `server-only`.
 - `src/lib/supabase/env.ts`: reads and checks the public environment variables.
 
 Both clients use the anon key, so row level security always applies. The service role key must never reach the browser.
@@ -120,7 +122,7 @@ Every account gets a row in `public.profiles` from the `on_auth_user_created` tr
 
 | Route | Purpose |
 | --- | --- |
-| `/u/<username>` | Public profile: name, bio, links, join date, projects (empty until Phase 4) |
+| `/u/<username>` | Public profile: name, bio, links, join date, and published projects |
 | `/settings/profile` | Edit username, display name, bio, website and GitHub link (signed-in only) |
 
 Security is enforced in the database, not only in the UI:

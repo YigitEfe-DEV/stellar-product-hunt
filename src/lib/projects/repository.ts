@@ -1,19 +1,105 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createPublicClient } from "@/lib/supabase/public";
+import { mapProjectRow } from "./mapper";
 import { seedProjects } from "./seed";
 import type { Project } from "./types";
 
-// Read access to projects. The app depends on this interface only; the seed
-// implementation below is temporary. When the Supabase tables exist, add a
-// `supabaseProjectRepository` with the same methods and switch `projects`.
+export { knownProjectSlugs } from "./known-slugs";
+
+// Read access to projects. The app depends on this interface only. When
+// Supabase is configured, submitted projects from Postgres are merged ahead of
+// the seed listings (taking precedence if a slug ever overlaps). Without
+// Supabase, or before the projects migration is applied, the seed listings keep
+// the directory working cleanly.
 export type ProjectRepository = {
   listProjects(): Promise<Project[]>;
+  listSubmittedProjects(): Promise<Project[]>;
   getProjectBySlug(slug: string): Promise<Project | null>;
-  // Slugs already in use, for the submission form's availability hint.
   listSlugs(): Promise<string[]>;
+  listProjectsByOwner(ownerId: string): Promise<Project[]>;
 };
+
+// PostgREST / Postgres codes when the projects migration has not been applied yet.
+function isMissingTableError(code?: string) {
+  return code === "PGRST205" || code === "42P01";
+}
+
+async function fetchSubmittedProjects(): Promise<Project[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("projects");
+
+  if (!isSupabaseConfigured()) return [];
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (isMissingTableError(error.code)) return [];
+    throw new Error(`Could not load projects: ${error.message}`);
+  }
+
+  return (data ?? []).map(mapProjectRow);
+}
+
+async function fetchSubmittedProjectBySlug(slug: string): Promise<Project | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("projects");
+  cacheTag(`project:${slug}`);
+
+  if (!isSupabaseConfigured()) return null;
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error.code)) return null;
+    throw new Error(`Could not load project: ${error.message}`);
+  }
+
+  return data ? mapProjectRow(data) : null;
+}
+
+async function fetchProjectsByOwner(ownerId: string): Promise<Project[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("projects");
+  cacheTag(`owner-projects:${ownerId}`);
+
+  if (!isSupabaseConfigured()) return [];
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select("*")
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (isMissingTableError(error.code)) return [];
+    throw new Error(`Could not load builder projects: ${error.message}`);
+  }
+
+  return (data ?? []).map(mapProjectRow);
+}
 
 export const seedProjectRepository: ProjectRepository = {
   async listProjects() {
     return seedProjects;
+  },
+  async listSubmittedProjects() {
+    return [];
   },
   async getProjectBySlug(slug) {
     return seedProjects.find((project) => project.slug === slug) ?? null;
@@ -21,15 +107,33 @@ export const seedProjectRepository: ProjectRepository = {
   async listSlugs() {
     return seedProjects.map((project) => project.slug);
   },
+  async listProjectsByOwner() {
+    return [];
+  },
 };
 
-export const projects: ProjectRepository = seedProjectRepository;
+export const supabaseProjectRepository: ProjectRepository = {
+  async listProjects() {
+    const submitted = await fetchSubmittedProjects();
+    if (submitted.length === 0) return seedProjects;
+    const taken = new Set(submitted.map((project) => project.slug));
+    return [...submitted, ...seedProjects.filter((project) => !taken.has(project.slug))];
+  },
+  async listSubmittedProjects() {
+    return fetchSubmittedProjects();
+  },
+  async getProjectBySlug(slug) {
+    const submitted = await fetchSubmittedProjectBySlug(slug);
+    if (submitted) return submitted;
+    return seedProjects.find((project) => project.slug === slug) ?? null;
+  },
+  async listSlugs() {
+    const all = await this.listProjects();
+    return all.map((project) => project.slug);
+  },
+  async listProjectsByOwner(ownerId) {
+    return fetchProjectsByOwner(ownerId);
+  },
+};
 
-// Slugs the proxy can check without I/O, so an unknown project URL answers
-// with a real 404 before the page starts streaming (a notFound() inside the
-// page's Suspense boundary can only add noindex to a 200). Returns null once
-// projects come from a database: the page's notFound() then handles it.
-const seedSlugs = new Set(seedProjects.map((project) => project.slug));
-export function knownProjectSlugs(): ReadonlySet<string> | null {
-  return projects === seedProjectRepository ? seedSlugs : null;
-}
+export const projects: ProjectRepository = supabaseProjectRepository;

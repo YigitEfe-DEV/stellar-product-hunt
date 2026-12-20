@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
     // The root layout is under app/[lang]; app/global-not-found.tsx renders
     // the 404 document for unknown URLs (see the not-found docs).
     globalNotFound: true,
+    // Project submissions can carry a 1 MB logo and a 4 MB cover image.
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
   turbopack: {
     rules: {

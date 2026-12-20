@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/i18n/client";
 import { localizePath } from "@/i18n/config";
 import { format } from "@/i18n/format";
+import { createProject, deleteProject, updateProject } from "@/lib/projects/actions";
 import {
   categoryLabel,
   projectCategoryIds,
@@ -23,7 +24,13 @@ import { Icon } from "@/components/ui/Icon";
 import { ProjectShowcase } from "@/components/projects/ProjectShowcase";
 import { productName } from "@/lib/brand";
 
-type Props = { existingSlugs: string[] };
+type Props = {
+  existingSlugs: string[];
+  canPublish?: boolean;
+  mode?: "create" | "edit";
+  initialProject?: Project;
+  defaultMember?: { name?: string | null; username?: string | null };
+};
 
 // Where each error-summary link should take the reader: the control to fix.
 function fieldTarget(key: string) {
@@ -41,62 +48,129 @@ function fieldTarget(key: string) {
   };
   return targets[key] ?? key;
 }
-type Upload = { file: File; url: string } | null;
-const blank: SubmissionValues = {
-  name: "",
-  slug: "",
-  shortDescription: "",
-  description: "",
-  category: "",
-  status: "",
-  tags: [],
-  stellarTechnologies: [],
-  website: "",
-  github: "",
-  demo: "",
-  team: [{ name: "", role: "", username: "", url: "" }],
-};
-export function SubmissionForm({ existingSlugs }: Props) {
+
+type Upload = { file: File | null; url: string; existing?: boolean } | null;
+
+function initialValuesFrom(
+  project?: Project,
+  defaultMember?: { name?: string | null; username?: string | null },
+): SubmissionValues {
+  if (project) {
+    return {
+      name: project.name,
+      slug: project.slug,
+      shortDescription: project.shortDescription,
+      description: project.description ?? "",
+      category: project.category,
+      status: project.status,
+      tags: [...project.tags],
+      stellarTechnologies: [...project.stellarTechnologies],
+      website: project.links.website ?? "",
+      github: project.links.github ?? "",
+      demo: project.links.demo ?? "",
+      team:
+        project.team.length > 0
+          ? project.team.map((m) => ({
+              name: m.name,
+              role: m.role ?? "",
+              username: m.username ?? "",
+              url: m.url ?? "",
+            }))
+          : [{ name: "", role: "", username: "", url: "" }],
+    };
+  }
+  return {
+    name: "",
+    slug: "",
+    shortDescription: "",
+    description: "",
+    category: "",
+    status: "",
+    tags: [],
+    stellarTechnologies: [],
+    website: "",
+    github: "",
+    demo: "",
+    team: [
+      {
+        name: defaultMember?.name ?? "",
+        role: "",
+        username: defaultMember?.username ?? "",
+        url: "",
+      },
+    ],
+  };
+}
+
+export function SubmissionForm({
+  existingSlugs,
+  canPublish = false,
+  mode = "create",
+  initialProject,
+  defaultMember,
+}: Props) {
+  const isEdit = mode === "edit" && Boolean(initialProject?.id);
+  const canPersist = isEdit || canPublish;
   const i18n = useI18n();
   const { lang, dict } = i18n;
   const copy = dict.submitForm;
   const messages = dict.submitErrors;
-  const validate = (v: SubmissionValues) => validateSubmission(v, existingSlugs, messages);
-  const [values, setValues] = useState(blank),
-    [manualSlug, setManualSlug] = useState(false),
-    [errors, setErrors] = useState<Record<string, string>>({}),
-    [touched, setTouched] = useState<Record<string, boolean>>({}),
-    [announcement, setAnnouncement] = useState({ key: "", text: "" }),
-    // The error summary appears after a preview attempt; until then each
-    // field shows its own error when the reader leaves it.
-    [attempted, setAttempted] = useState(false),
-    [tags, setTags] = useState(""),
-    [logo, setLogo] = useState<Upload>(null),
-    [cover, setCover] = useState<Upload>(null),
-    [preview, setPreview] = useState<Project | null>(null),
-    [buildError, setBuildError] = useState("");
-  const firstInvalid = useRef<HTMLDivElement>(null),
-    previewHeading = useRef<HTMLHeadingElement>(null);
+
+  // In edit mode, the project's own current slug stays available.
+  const takenSlugs = isEdit
+    ? existingSlugs.filter((slug) => slug !== initialProject?.slug)
+    : existingSlugs;
+  const validate = (v: SubmissionValues) => validateSubmission(v, takenSlugs, messages);
+
+  const [values, setValues] = useState<SubmissionValues>(() =>
+    initialValuesFrom(initialProject, defaultMember),
+  );
+  const [manualSlug, setManualSlug] = useState(isEdit);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [announcement, setAnnouncement] = useState({ key: "", text: "" });
+  // The error summary appears after a submit/preview attempt; until then each
+  // field shows its own error when the reader leaves it.
+  const [attempted, setAttempted] = useState(false);
+  const [tags, setTags] = useState("");
+  const [logo, setLogo] = useState<Upload>(() =>
+    initialProject?.logo ? { file: null, url: initialProject.logo.src, existing: true } : null,
+  );
+  const [cover, setCover] = useState<Upload>(() =>
+    initialProject?.cover ? { file: null, url: initialProject.cover.src, existing: true } : null,
+  );
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [removeCover, setRemoveCover] = useState(false);
+  const [preview, setPreview] = useState<Project | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [isSaving, startSaving] = useTransition();
+  const [isDeleting, startDeleting] = useTransition();
+
+  const firstInvalid = useRef<HTMLDivElement>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+
   useEffect(
     () => () => {
-      if (logo) URL.revokeObjectURL(logo.url);
+      if (logo && !logo.existing) URL.revokeObjectURL(logo.url);
     },
     [logo],
   );
   useEffect(
     () => () => {
-      if (cover) URL.revokeObjectURL(cover.url);
+      if (cover && !cover.existing) URL.revokeObjectURL(cover.url);
     },
     [cover],
   );
   useEffect(() => {
     if (preview) previewHeading.current?.focus();
   }, [preview]);
+
   const set = (key: keyof SubmissionValues, value: SubmissionValues[keyof SubmissionValues]) =>
     setValues((v) => ({ ...v, [key]: value }));
+
   const check = (key: string) => {
     const next = validate(values);
-    // Before a preview attempt there is no role=alert summary, so a field
+    // Before a submit/preview attempt there is no role=alert summary, so a field
     // that becomes invalid on blur is announced through the polite live
     // region. After an attempt the summary does the announcing.
     const message = next[key] ?? "";
@@ -108,6 +182,7 @@ export function SubmissionForm({ existingSlugs }: Props) {
     setErrors((e) => ({ ...e, [key]: next[key] ?? "" }));
     setTouched((t) => ({ ...t, [key]: true }));
   };
+
   const field = (
     id: string,
     label: string,
@@ -126,20 +201,25 @@ export function SubmissionForm({ existingSlugs }: Props) {
       ) : null}
     </div>
   );
+
   const attrs = (id: string) => ({
     id,
     "aria-invalid": Boolean(touched[id] && errors[id]),
     "aria-describedby": `${id}-hint${touched[id] && errors[id] ? ` ${id}-error` : ""}`,
     onBlur: () => check(id),
   });
+
   const upload = (kind: "logo" | "cover", file: File | null) => {
     const setter = kind === "logo" ? setLogo : setCover;
+    const setRemoved = kind === "logo" ? setRemoveLogo : setRemoveCover;
     const current = kind === "logo" ? logo : cover;
-    if (current) URL.revokeObjectURL(current.url);
+    if (current && !current.existing) URL.revokeObjectURL(current.url);
     if (!file) {
       const input = document.getElementById(`${kind}-file`) as HTMLInputElement | null;
       if (input) input.value = "";
       setter(null);
+      setRemoved(true);
+      setErrors((e) => ({ ...e, [kind]: "" }));
       return;
     }
     const limit = kind === "logo" ? 1024 * 1024 : 4 * 1024 * 1024;
@@ -150,9 +230,11 @@ export function SubmissionForm({ existingSlugs }: Props) {
       }));
       return;
     }
-    setter({ file, url: URL.createObjectURL(file) });
     setErrors((e) => ({ ...e, [kind]: "" }));
+    setRemoved(false);
+    setter({ file, url: URL.createObjectURL(file) });
   };
+
   const addTag = () => {
     const tag = tags.trim().replace(/,+$/, "");
     if (!tag || values.tags.length >= 8) return;
@@ -161,8 +243,8 @@ export function SubmissionForm({ existingSlugs }: Props) {
     }
     setTags("");
   };
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
+
+  const validateAll = () => {
     const next = validate(values);
     setAttempted(true);
     setAnnouncement({ key: "", text: "" });
@@ -170,8 +252,13 @@ export function SubmissionForm({ existingSlugs }: Props) {
     setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
     if (Object.values(next).some(Boolean)) {
       requestAnimationFrame(() => firstInvalid.current?.focus());
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const openPreview = () => {
+    if (!validateAll()) return;
     try {
       const image = (u: Upload): ProjectImage | undefined =>
         u
@@ -206,64 +293,151 @@ export function SubmissionForm({ existingSlugs }: Props) {
         cover: image(cover),
         source: "preview",
       });
-      setBuildError("");
+      setActionError("");
     } catch {
-      setBuildError(copy.buildError);
+      setActionError(copy.buildError);
     }
   };
-  if (preview)
+
+  const persist = () => {
+    if (!validateAll()) return;
+    setActionError("");
+    const fd = new FormData();
+    fd.set("lang", lang);
+    fd.set("payload", JSON.stringify(values));
+    if (logo?.file) fd.set("logo", logo.file);
+    if (cover?.file) fd.set("cover", cover.file);
+    if (isEdit && initialProject?.id) {
+      fd.set("projectId", initialProject.id);
+      fd.set("removeLogo", String(removeLogo));
+      fd.set("removeCover", String(removeCover));
+    }
+
+    startSaving(async () => {
+      const result = isEdit ? await updateProject(fd) : await createProject(fd);
+      if (!result) return;
+      if (result.errors && Object.keys(result.errors).length > 0) {
+        setPreview(null);
+        setAttempted(true);
+        setErrors(result.errors as Record<string, string>);
+        setTouched(Object.fromEntries(Object.keys(values).map((k) => [k, true])));
+        requestAnimationFrame(() => firstInvalid.current?.focus());
+      }
+      if (result.error) {
+        setActionError(result.error);
+      }
+    });
+  };
+
+  const handleDelete = () => {
+    if (!isEdit || !initialProject?.id) return;
+    if (!confirm(copy.confirmDelete)) return;
+    setActionError("");
+    const fd = new FormData();
+    fd.set("lang", lang);
+    fd.set("projectId", initialProject.id);
+    startDeleting(async () => {
+      const result = await deleteProject(fd);
+      if (result?.error) setActionError(result.error);
+    });
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (canPersist) {
+      persist();
+    } else {
+      openPreview();
+    }
+  };
+
+  const busy = isSaving || isDeleting;
+
+  if (preview) {
     return (
       <div className="submit-preview">
         <div className="notice" role="status">
-          <b>{copy.previewOnlyTitle}</b>
-          {copy.previewOnlyBody}
+          <b>{canPersist ? copy.previewReadyTitle : copy.previewOnlyTitle}</b>
+          {canPersist ? copy.previewReadyBody : copy.previewOnlyBody}
         </div>
         <h2 ref={previewHeading} tabIndex={-1}>
           {copy.previewHeading}
         </h2>
         <ProjectShowcase project={preview} related={[]} preview i18n={i18n} />
+        {actionError ? (
+          <p className="form-message form-error" role="alert">
+            {actionError}
+          </p>
+        ) : null}
         <div className="submit-preview-actions">
-          <button className="button-secondary" type="button" onClick={() => setPreview(null)}>
+          {canPersist ? (
+            <button className="button" type="button" disabled={busy} onClick={persist}>
+              {isSaving
+                ? isEdit
+                  ? copy.saving
+                  : copy.publishing
+                : isEdit
+                  ? copy.saveChanges
+                  : copy.publishButton}{" "}
+              <Icon name="arrowRight" />
+            </button>
+          ) : null}
+          <button
+            className="button-secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => setPreview(null)}
+          >
             {copy.editDetails}
           </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => {
-              if (confirm(copy.confirmStartOver)) {
-                if (logo) URL.revokeObjectURL(logo.url);
-                if (cover) URL.revokeObjectURL(cover.url);
-                setLogo(null);
-                setCover(null);
-                setValues(blank);
-                setErrors({});
-                setTouched({});
-                setAttempted(false);
-                setAnnouncement({ key: "", text: "" });
-                setTags("");
-                setManualSlug(false);
-                setPreview(null);
-              }
-            }}
-          >
-            {copy.startOver}
-          </button>
+          {!isEdit ? (
+            <button
+              className={canPersist ? "button-secondary" : "button"}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (confirm(copy.confirmStartOver)) {
+                  if (logo && !logo.existing) URL.revokeObjectURL(logo.url);
+                  if (cover && !cover.existing) URL.revokeObjectURL(cover.url);
+                  setLogo(null);
+                  setCover(null);
+                  setRemoveLogo(false);
+                  setRemoveCover(false);
+                  setValues(initialValuesFrom(undefined, defaultMember));
+                  setErrors({});
+                  setTouched({});
+                  setAttempted(false);
+                  setAnnouncement({ key: "", text: "" });
+                  setTags("");
+                  setManualSlug(false);
+                  setPreview(null);
+                  setActionError("");
+                }
+              }}
+            >
+              {copy.startOver}
+            </button>
+          ) : null}
         </div>
       </div>
     );
+  }
+
   return (
     <div className="submit-layout">
       <form className="submission-form" noValidate onSubmit={submit}>
         <div className="visually-hidden" aria-live="polite">
           {announcement.text}
         </div>
-        <div className="notice submit-preview-notice">
-          <b>{copy.previewModeTitle}</b>
-          {copy.previewModeBody}
-        </div>
+        {!canPersist ? (
+          <div className="notice submit-preview-notice">
+            <b>{copy.previewModeTitle}</b>
+            {copy.previewModeBody}
+          </div>
+        ) : null}
         {attempted && Object.values(errors).some(Boolean) ? (
           <div className="form-error submit-summary" role="alert" ref={firstInvalid} tabIndex={-1}>
-            <b>{copy.summaryTitle}</b>
+            <b>{canPersist ? copy.publishSummaryTitle : copy.summaryTitle}</b>
             <ul>
               {Object.entries(errors)
                 .filter(([, e]) => e)
@@ -300,15 +474,14 @@ export function SubmissionForm({ existingSlugs }: Props) {
             <input
               {...attrs("slug")}
               value={values.slug}
-              minLength={3}
               maxLength={60}
               onChange={(e) => {
                 setManualSlug(true);
-                set("slug", slugify(e.target.value));
+                set("slug", e.target.value.toLowerCase());
               }}
             />,
           )}
-          {manualSlug ? (
+          {manualSlug && !isEdit ? (
             <button
               className="field-link"
               type="button"
@@ -343,9 +516,9 @@ export function SubmissionForm({ existingSlugs }: Props) {
             }),
             <textarea
               {...attrs("description")}
+              rows={6}
               value={values.description}
               maxLength={FULL_DESCRIPTION_MAX}
-              rows={6}
               onChange={(e) => set("description", e.target.value)}
             />,
           )}
@@ -474,11 +647,10 @@ export function SubmissionForm({ existingSlugs }: Props) {
                 id="tag-entry"
                 value={tags}
                 maxLength={24}
-                placeholder="TypeScript"
-                onChange={(e) => setTags(e.target.value)}
                 aria-describedby="tags-hint"
+                onChange={(e) => setTags(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "," || e.key === "Enter") {
+                  if (e.key === "Enter" || e.key === ",") {
                     e.preventDefault();
                     addTag();
                   }
@@ -487,57 +659,74 @@ export function SubmissionForm({ existingSlugs }: Props) {
               <button
                 type="button"
                 className="button-secondary"
-                disabled={values.tags.length >= 8}
                 onClick={addTag}
+                disabled={values.tags.length >= 8}
               >
                 {copy.addTag}
               </button>
             </div>
             <small id="tags-hint">{copy.tagsHint}</small>
-            <div className="submit-tags">
-              {values.tags.map((tag) => (
-                <span className="chip" key={tag}>
-                  {tag}
-                  <button
-                    type="button"
-                    aria-label={format(copy.removeTag, { tag })}
-                    onClick={() =>
-                      set(
-                        "tags",
-                        values.tags.filter((t) => t !== tag),
-                      )
-                    }
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
+            {values.tags.length ? (
+              <ul className="submit-tags">
+                {values.tags.map((tag) => (
+                  <li key={tag}>
+                    <span>{tag}</span>
+                    <button
+                      type="button"
+                      aria-label={format(copy.removeTag, { tag })}
+                      onClick={() =>
+                        set(
+                          "tags",
+                          values.tags.filter((x) => x !== tag),
+                        )
+                      }
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {errors.tags ? <small className="field-error">{errors.tags}</small> : null}
           </div>
         </section>
         <section className="submit-section">
           <h2>{copy.links}</h2>
-          {(
-            [
-              ["website", copy.websiteLabel, "example.com", copy.websiteHint],
-              ["github", copy.githubLabel, "github.com/owner/repo", copy.githubHint],
-              ["demo", copy.demoLabel, "demo.example.com", copy.demoHint],
-            ] as const
-          ).map(([key, label, placeholder, hint]) =>
-            field(
-              key,
-              label,
-              hint,
-              <input
-                {...attrs(key)}
-                type="url"
-                inputMode="url"
-                placeholder={placeholder}
-                value={values[key]}
-                onChange={(e) => set(key, e.target.value)}
-              />,
-            ),
+          {field(
+            "website",
+            copy.websiteLabel,
+            copy.websiteHint,
+            <input
+              {...attrs("website")}
+              type="url"
+              placeholder="example.com"
+              value={values.website}
+              onChange={(e) => set("website", e.target.value)}
+            />,
+          )}
+          {field(
+            "github",
+            copy.githubLabel,
+            copy.githubHint,
+            <input
+              {...attrs("github")}
+              type="url"
+              placeholder="github.com/owner/repo"
+              value={values.github}
+              onChange={(e) => set("github", e.target.value)}
+            />,
+          )}
+          {field(
+            "demo",
+            copy.demoLabel,
+            copy.demoHint,
+            <input
+              {...attrs("demo")}
+              type="url"
+              placeholder="demo.example.com"
+              value={values.demo}
+              onChange={(e) => set("demo", e.target.value)}
+            />,
           )}
         </section>
         <section className="submit-section">
@@ -626,14 +815,49 @@ export function SubmissionForm({ existingSlugs }: Props) {
           ) : null}
           {errors.team && touched.team ? <p className="field-error">{errors.team}</p> : null}
         </section>
-        {buildError ? (
+        {actionError ? (
           <p className="form-message form-error" role="alert">
-            {buildError}
+            {actionError}
           </p>
         ) : null}
-        <button className="button submit-preview-button" type="submit">
-          {copy.previewButton} <Icon name="arrowRight" />
-        </button>
+        <div className="submit-form-actions">
+          <button className="button submit-preview-button" type="submit" disabled={busy}>
+            {canPersist
+              ? isSaving
+                ? isEdit
+                  ? copy.saving
+                  : copy.publishing
+                : isEdit
+                  ? copy.saveChanges
+                  : copy.publishButton
+              : copy.previewButton}{" "}
+            <Icon name="arrowRight" />
+          </button>
+          {canPersist ? (
+            <button
+              className="button-secondary"
+              type="button"
+              disabled={busy}
+              onClick={openPreview}
+            >
+              {copy.previewButton}
+            </button>
+          ) : null}
+        </div>
+        {isEdit ? (
+          <section className="submit-section submit-danger" aria-labelledby="delete-project-heading">
+            <h2 id="delete-project-heading">{copy.dangerTitle}</h2>
+            <p className="submit-hint">{copy.dangerBody}</p>
+            <button
+              className="button-secondary submit-delete-button"
+              type="button"
+              disabled={busy}
+              onClick={handleDelete}
+            >
+              {isDeleting ? copy.deleting : copy.deleteProject}
+            </button>
+          </section>
+        ) : null}
       </form>
       <aside className="submit-guidance">
         <h2>{copy.checklistTitle}</h2>
@@ -643,7 +867,9 @@ export function SubmissionForm({ existingSlugs }: Props) {
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="submit-guidance-note">{copy.checklistNoteLocal}</p>
+        <p className="submit-guidance-note">
+          {canPersist ? copy.checklistNotePublished : copy.checklistNoteLocal}
+        </p>
         <p className="submit-guidance-note">{copy.checklistNoteScope}</p>
         <BuiltOnStellar className="submit-built-on" />
       </aside>

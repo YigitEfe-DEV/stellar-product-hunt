@@ -35,6 +35,16 @@
 .showcase-page {
   padding-bottom: 96px;
 }
+.breadcrumb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.breadcrumb-bar .breadcrumb {
+  margin-bottom: 0;
+}
 .breadcrumb-list {
   display: flex;
   flex-wrap: wrap;
