@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Space: star field, shooting stars, black hole, orbit landing, hero sky
+   Space: star field, shooting stars, comet, Stellar mark, orbit landing,
+   hero sky
    Decorative motion is slow and sparse so it never competes with content.
    Everything here stops for visitors who prefer reduced motion.
    ========================================================================== */
@@ -73,33 +74,129 @@
   }
 }
 
-/* --- Black hole ------------------------------------------------------------ */
-.black-hole {
-  display: block;
+/* --- Comet (landing) --------------------------------------------------------- */
+/* Crosses the sky left to right on a shallow slope, once every 24 s: about
+   12 s in flight, slow enough to read the name on its tail, then idle. It
+   sits under the intro and the orbit scene and never takes the pointer. */
+.comet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.comet-path {
+  position: absolute;
+  left: 0;
+  top: 24%;
   width: 100%;
-  height: 100%;
-  overflow: visible;
+  transform: rotate(4deg);
+  transform-origin: 0 0;
 }
-.bh-swirl {
-  animation: bh-swirl 9s linear infinite;
+.comet-flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transform: translateX(-100%);
+  animation: comet-flight 24s linear 3s infinite;
+  will-change: transform;
 }
-@keyframes bh-swirl {
-  to {
-    stroke-dashoffset: -290;
+@keyframes comet-flight {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
   }
-}
-.bh-glow {
-  transform-origin: center;
-  animation: bh-breathe 7s ease-in-out infinite;
-}
-@keyframes bh-breathe {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  50% {
+  4% {
     opacity: 1;
   }
+  46% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+    transform: translateX(calc(100vw + 24px));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(100vw + 24px));
+  }
+}
+.comet-tail {
+  position: relative;
+  display: block;
+  width: 320px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffd36900, #ffd36933 40%, #ffe9b0cc 90%, #eeeeee);
+}
+/* A wider, softer glow along the near end of the tail. */
+.comet-tail::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 62%;
+  height: 12px;
+  transform: translateY(-50%);
+  border-radius: 50% 0 0 50%;
+  background: linear-gradient(90deg, #ffd36900, #ffd3692e);
+  filter: blur(4px);
+}
+.comet-name {
+  position: absolute;
+  right: 30px;
+  bottom: 8px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--light);
+  text-shadow: 0 0 12px #ffd36959, 0 1px 2px #222831;
+}
+.comet-name-light {
+  color: var(--accent);
+}
+.comet-head {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #eeeeee 0 35%, #ffd369 75%);
+  box-shadow:
+    0 0 8px 2px #ffd369cc,
+    0 0 22px 6px #ffd36955,
+    0 0 48px 14px #ffd3691f;
+}
+@media (max-width: 760px) {
+  .comet-path {
+    top: 27%;
+    transform: rotate(6deg);
+  }
+  .comet-tail {
+    width: 190px;
+  }
+  .comet-name {
+    right: 22px;
+    bottom: 6px;
+    font-size: 13px;
+  }
+  .comet-head {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+/* --- Stellar mark (flat orbit center) ------------------------------------- */
+.stellar-mark-flat {
+  display: block;
+  width: 72%;
+  height: auto;
+  color: var(--light);
+  overflow: visible;
 }
 
 /* --- Orbit landing --------------------------------------------------------- */
@@ -174,13 +271,15 @@
   border-radius: 50%;
   z-index: 1;
 }
-.orbit-core .black-hole {
-  transition: transform 400ms ease, filter 400ms ease;
+.orbit-core .stellar-mark-flat {
+  filter: drop-shadow(0 0 14px #ffd36926);
+  transition: transform 400ms ease, filter 400ms ease, color 400ms ease;
 }
-.orbit-core:hover .black-hole,
-.orbit-core:focus-visible .black-hole {
+.orbit-core:hover .stellar-mark-flat,
+.orbit-core:focus-visible .stellar-mark-flat {
   transform: scale(1.05);
-  filter: brightness(1.15);
+  color: #fff3d6;
+  filter: drop-shadow(0 0 18px #ffd36980);
 }
 .orbit-core:focus-visible {
   outline: 2px solid var(--accent);
@@ -188,6 +287,7 @@
 }
 .orbit-core-label {
   position: absolute;
+  top: calc(100% + 2px);
   font-family: var(--font-serif);
   font-size: clamp(13px, 1.6vw, 17px);
   color: var(--accent);
@@ -372,6 +472,10 @@
 .orbit3d-wrap {
   width: 100%;
 }
+/* The flat fallback (no WebGL) inside the full-width wrapper: centered. */
+.orbit3d-wrap > .orbit-stage {
+  margin-inline: auto;
+}
 .orbit3d-stage {
   position: relative;
   width: 100%;
@@ -453,26 +557,31 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
-/* The way in: always-visible label inside the shadow, and a slow gold
-   ripple on the edge of the event horizon. Sized from --shadow (the shadow's
-   on-screen radius), which the scene sets every frame. */
+/* The way in: an always-visible label under the Stellar mark, and a slow
+   gold ripple around it. Sized from --core (the on-screen radius of the
+   circle that holds the mark), which the scene sets every frame. */
 .orbit3d-core {
-  --shadow: 70px;
+  --core: 90px;
 }
 .orbit3d-enter {
-  position: relative;
+  position: absolute;
+  top: 100%;
+  left: 50%;
   display: grid;
   justify-items: center;
   gap: 2px;
-  /* Upper half of the shadow: the front of the disk crosses just below the
-     center and would run through the text. */
-  transform: translateY(calc(var(--shadow) * -0.36));
+  /* Just under the mark, clear of its bars. A soft dark backdrop keeps it
+     readable when a cube passes underneath. */
+  transform: translate(-50%, calc(var(--core) * 0.02));
+  padding: 6px 18px 8px;
+  background: radial-gradient(closest-side, #222831cc, #22283199 60%, #22283100);
+  white-space: nowrap;
   text-align: center;
   pointer-events: none;
 }
 .orbit3d-enter-word {
   font-family: var(--font-serif);
-  font-size: clamp(15px, calc(var(--shadow) * 0.32), 30px);
+  font-size: clamp(15px, calc(var(--core) * 0.2), 26px);
   line-height: 1;
   color: #ffe9b0;
   text-shadow: 0 0 18px #ffd36959;
@@ -482,7 +591,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: clamp(10px, calc(var(--shadow) * 0.13), 13px);
+  font-size: clamp(10px, calc(var(--core) * 0.1), 13px);
   color: var(--text-muted);
   transition: color 250ms ease;
 }
@@ -498,9 +607,9 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(var(--shadow) * 2.08);
-  height: calc(var(--shadow) * 2.08);
-  margin: calc(var(--shadow) * -1.04) 0 0 calc(var(--shadow) * -1.04);
+  width: calc(var(--core) * 2);
+  height: calc(var(--core) * 2);
+  margin: calc(var(--core) * -1) 0 0 calc(var(--core) * -1);
   border: 1px solid #ffd369;
   border-radius: 50%;
   opacity: 0;
@@ -533,7 +642,7 @@
 .orbit3d-core:focus-visible .orbit3d-enter-arrow {
   transform: translateX(4px);
 }
-/* On hover the ripple settles into a steady ring around the horizon. */
+/* On hover the ripple settles into a steady ring around the mark. */
 .orbit3d-core:hover .orbit3d-pulse,
 .orbit3d-core:focus-visible .orbit3d-pulse {
   animation: none;
@@ -692,11 +801,13 @@
 .auth-cosmos-canvas canvas[data-dragging] {
   cursor: grabbing;
 }
-/* Shown while the scene loads, and in place of it without WebGL. */
+/* Shown while the scene loads, and in place of it without WebGL: a still
+   black hole (dark core, thin gold ring, a glowing disk seen edge-on) in the
+   nebula. */
 .auth-cosmos-still {
   background:
-    radial-gradient(circle at 50% 52%, #eee8d8 0 7%, #c99a5e 7.4%, transparent 8%),
-    radial-gradient(ellipse 22% 5% at 50% 52%, transparent 60%, #ffd3694d 62%, transparent 72%),
+    radial-gradient(circle at 50% 52%, #07090c 0 7.2%, #ffe9b0 7.6%, #ffd36966 8.4%, transparent 10%),
+    radial-gradient(ellipse 30% 4% at 50% 54%, #ffe9b0b3, #ffd36959 35%, #ffd36914 70%, transparent),
     radial-gradient(ellipse 40% 26% at 30% 40%, #ffd3691f, transparent 70%),
     radial-gradient(ellipse 46% 30% at 70% 62%, #393e4699, transparent 72%),
     radial-gradient(ellipse 30% 20% at 62% 30%, #d9703814, transparent 70%);
@@ -711,8 +822,6 @@
 /* --- Reduced motion -------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .star-twinkle,
-  .bh-swirl,
-  .bh-glow,
   .orbit-arm,
   .orbit-planet,
   .hero-orbit {
@@ -721,6 +830,13 @@
   .shooting-stars {
     display: none;
   }
+  /* The comet stays parked in the upper sky, its head about two thirds of
+     the way across. */
+  .comet-flight {
+    animation: none;
+    opacity: 0.9;
+    transform: translateX(calc(66vw - 100%));
+  }
   .orbit3d-pulse {
     animation: none;
     opacity: 0.45;
@@ -728,7 +844,7 @@
   .orbit3d-pulse-late {
     display: none;
   }
-  .orbit-core .black-hole,
+  .orbit-core .stellar-mark-flat,
   .orbit-planet .project-mark,
   .orbit-card {
     transition: none;

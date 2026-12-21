@@ -17,14 +17,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { ProjectMark } from "@/components/ui/ProjectMark";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { OrbitProject } from "../OrbitSystem";
-import { blackHoleFragmentShader, blackHoleVertexShader } from "./blackHoleShader";
+import { buildMarkGeometry, createMarkMaterial } from "../stellarMark3d";
 import { CROWDED_COUNT } from "./layout";
 
 // ---------------------------------------------------------------------------
 // Orbits: each ring has its own radius, inclination and node, so the cubes
 // move on different planes (see MAX_RINGS for how projects share rings).
 // Speeds follow Kepler (slower further out).
-// Units: the event horizon radius is 1; the disk spans 2.6 to 7.6.
+// Units: the Stellar mark at the center is MARK_HEIGHT tall.
 
 type Orbit = {
   radius: number;
@@ -36,12 +36,16 @@ type Orbit = {
 
 const BASE_RADIUS = 10.6;
 const RADIUS_STEP = 1.0;
-const RADIUS_STEP_COMPACT = 0.6; // narrow screens: tighter orbits, larger hole
-const DISK_OUTER = 7.6; // matches R_OUT in the shader
+const RADIUS_STEP_COMPACT = 0.6; // narrow screens: tighter orbits, larger mark
 const INCLINATIONS = [14, -20, 9, -12, 24, -6, 17]; // degrees
 const INNER_PERIOD = 46; // seconds for one turn of the innermost orbit
 const CUBE_SIZE = 1.2;
-const SHADOW_RADIUS = 2.6; // apparent radius of the black hole's shadow
+const MARK_HEIGHT = 6.4;
+// Radius of the circle that holds the mark (its ring, and most of its bars):
+// sizes the HTML link over the center and decides which cubes are behind it.
+const CORE_RADIUS = MARK_HEIGHT * 0.56;
+// A slight turn at rest shows the mark's depth; it still reads head-on.
+const MARK_REST_ROTATION = new THREE.Euler(-0.08, 0.32, 0);
 const CAMERA_ELEVATION = THREE.MathUtils.degToRad(7);
 // Narrow screens with many projects: look down a little more, so the orbits
 // open up vertically instead of stacking cubes on one horizontal band.
@@ -80,6 +84,28 @@ function orbitPosition(orbit: Orbit, time: number, target: THREE.Vector3) {
     .applyQuaternion(orbit.quaternion);
 }
 
+// Warm, soft light behind the mark: a radial falloff in the accent gold,
+// creamier toward the middle. Additive; uStrength rises on hover.
+const glowVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const glowFragmentShader = /* glsl */ `
+  precision highp float;
+  uniform float uStrength;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float d = length(p);
+    float a = exp(-d * d * 4.5) * (1.0 - smoothstep(0.75, 1.0, d)) * uStrength * 0.42;
+    vec3 color = mix(vec3(1.0, 0.83, 0.41), vec3(1.0, 0.91, 0.69), exp(-d * 3.0));
+    gl_FragColor = vec4(color, a);
+  }
+`;
+
 // ---------------------------------------------------------------------------
 // Shared motion state, kept in refs so the 60 fps loop never re-renders React.
 
@@ -89,10 +115,9 @@ type Motion = {
   activeIndex: number;
   coreHover: number;
   coreTarget: number;
-  // 0 = visible, 1 = hidden behind the black hole (eased).
+  // 0 = clickable, 1 = behind the mark (eased). The cubes themselves are
+  // hidden by the depth test; this only fades and disables their links.
   occlusion: number[];
-  // Ray-march steps for the black hole; lowered by AdaptiveQuality.
-  steps: number;
 };
 
 type OverlayRefs = {
@@ -175,56 +200,56 @@ function drawInitials(ctx: CanvasRenderingContext2D, name: string, size: number)
 
 // ---------------------------------------------------------------------------
 
-function BlackHoleBackdrop({ motion, steps }: { motion: MutableRefObject<Motion>; steps: number }) {
-  const material = useMemo(
+// The Stellar mark at the center of the orbits: the official outline,
+// extruded in the site's off-white. It drifts a little so it feels
+// weightless; hovering or focusing the link over it warms it with a gold
+// glow. Cubes passing behind it are hidden by the depth test.
+function StellarCore({ motion }: { motion: MutableRefObject<Motion> }) {
+  const float = useRef<THREE.Group>(null);
+  const geometry = useMemo(() => buildMarkGeometry(), []);
+  const material = useMemo(() => createMarkMaterial(), []);
+  const glowMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: blackHoleVertexShader,
-        fragmentShader: blackHoleFragmentShader,
-        uniforms: {
-          uCamPos: { value: new THREE.Vector3() },
-          uInvView: { value: new THREE.Matrix4() },
-          uInvProj: { value: new THREE.Matrix4() },
-          uTime: { value: 0 },
-          uHover: { value: 0 },
-          uSteps: { value: steps },
-        },
-        depthTest: false,
-        depthWrite: false,
+        vertexShader: glowVertexShader,
+        fragmentShader: glowFragmentShader,
+        uniforms: { uStrength: { value: 0 } },
         transparent: true,
-        premultipliedAlpha: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
-    [steps],
+    [],
+  );
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+      glowMaterial.dispose();
+    },
+    [geometry, material, glowMaterial],
   );
 
-  useEffect(() => () => material.dispose(), [material]);
-
-  useFrame(({ camera }) => {
-    const u = material.uniforms;
-    u.uCamPos.value.copy(camera.position);
-    u.uInvView.value.copy(camera.matrixWorld);
-    u.uInvProj.value.copy(camera.projectionMatrixInverse);
-    // The disk keeps turning even while the cubes pause.
-    u.uTime.value = motion.current.time;
-    u.uHover.value = motion.current.coreHover;
-    u.uSteps.value = motion.current.steps;
+  useFrame(() => {
+    const m = motion.current;
+    material.emissiveIntensity = 0.02 + m.coreHover * 0.3;
+    glowMaterial.uniforms.uStrength.value = 0.35 + m.coreHover * 0.65;
+    if (float.current) {
+      // A slow drift; it stops with the cubes while a project is previewed.
+      float.current.position.y = Math.sin(m.time * 0.5) * 0.1;
+      float.current.rotation.y = Math.sin(m.time * 0.21) * 0.12;
+    }
   });
 
   return (
-    <mesh renderOrder={-1} frustumCulled={false} material={material}>
-      <planeGeometry args={[2, 2]} />
-    </mesh>
-  );
-}
-
-// Invisible sphere that writes depth only, so cubes passing behind the black
-// hole are hidden by its shadow.
-function HorizonOccluder() {
-  return (
-    <mesh renderOrder={0}>
-      <sphereGeometry args={[SHADOW_RADIUS, 48, 24]} />
-      <meshBasicMaterial colorWrite={false} />
-    </mesh>
+    <>
+      {/* Soft warm light behind the mark; brighter while it is hovered. */}
+      <mesh position={[0, 0, -1.2]} scale={MARK_HEIGHT * 1.05} material={glowMaterial} renderOrder={-1}>
+        <planeGeometry args={[2, 2]} />
+      </mesh>
+      <group ref={float}>
+        <mesh geometry={geometry} material={material} scale={MARK_HEIGHT} rotation={MARK_REST_ROTATION} />
+      </group>
+    </>
   );
 }
 
@@ -333,11 +358,6 @@ function ProjectCubes({
       const s = THREE.MathUtils.damp(mesh.scale.x, targetScale, 10, delta);
       mesh.scale.setScalar(s);
       const material = mesh.material as THREE.MeshPhysicalMaterial;
-      const occlusion = m.occlusion[i] ?? 0;
-      material.transparent = occlusion > 0.01;
-      material.opacity = 1 - occlusion;
-      material.depthWrite = occlusion < 0.5;
-      mesh.visible = occlusion < 0.99;
 
       const lineMaterial = orbitLines[i].material as THREE.LineBasicMaterial;
       lineMaterial.opacity = THREE.MathUtils.damp(lineMaterial.opacity, active ? 0.4 : 0.05, 6, delta);
@@ -436,7 +456,7 @@ function CameraRig({ orbits, rig }: { orbits: Orbit[]; rig: MutableRefObject<Rig
 }
 
 // A very small camera sway that follows the pointer, for depth. The camera
-// keeps looking at the black hole, so it stays centered under its link.
+// keeps looking at the Stellar mark, so it stays centered under its link.
 function CameraParallax({ rig }: { rig: MutableRefObject<Rig> }) {
   const { camera, gl } = useThree();
   const pointer = useRef({ x: 0, y: 0 });
@@ -501,15 +521,15 @@ function OverlaySync({
     const cam = camera as THREE.PerspectiveCamera;
     const distanceToCenter = cam.position.length();
     const pxPerUnitAtCenter = size.height / 2 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * distanceToCenter);
-    const shadowPx = SHADOW_RADIUS * pxPerUnitAtCenter;
+    const corePx = CORE_RADIUS * pxPerUnitAtCenter;
 
     const core = overlay.current.core;
     if (core) {
-      const d = Math.round(shadowPx * 2.3);
+      const d = Math.round(corePx * 2);
       core.style.width = `${d}px`;
       core.style.height = `${d}px`;
-      core.style.setProperty("--shadow", `${shadowPx.toFixed(1)}px`);
-      core.dataset.compact = shadowPx < 56 ? "true" : "false";
+      core.style.setProperty("--core", `${corePx.toFixed(1)}px`);
+      core.dataset.compact = corePx < 64 ? "true" : "false";
     }
 
     orbits.forEach((orbit, i) => {
@@ -525,13 +545,12 @@ function OverlaySync({
       const px = Math.abs(((-edge.y * 0.5 + 0.5) * size.height) - y) * 2;
       const hit = Math.max(44, px * 1.35);
 
-      // Behind the hole and inside its shadow: hidden, not clickable.
+      // Behind the mark and over it: the cube is hidden by the mark (depth
+      // test), so its link and label fade out and stop taking clicks.
       toCamera.copy(world).sub(cam.position);
       const behind = toCamera.length() > distanceToCenter;
       const fromCenter = Math.hypot(x - size.width / 2, y - size.height / 2);
-      // Behind the hole and over its disk or shadow: fade the cube out.
-      const diskPx = DISK_OUTER * pxPerUnitAtCenter;
-      const covered = behind && fromCenter < diskPx * 0.92;
+      const covered = behind && fromCenter < corePx * 0.85;
       m.occlusion[i] = THREE.MathUtils.damp(m.occlusion[i] ?? 0, covered ? 1 : 0, 6, delta);
       const hidden = m.occlusion[i] > 0.6;
 
@@ -586,11 +605,9 @@ function OverlaySync({
   return null;
 }
 
-// In "demand" mode (reduced motion) render again when the preview changes.
-// Watches frame time and steps quality down (resolution, then ray-march
-// steps) on slower GPUs, so motion stays smooth. Never steps back up, which
-// would make quality flicker.
-function AdaptiveQuality({ motion, minDpr }: { motion: MutableRefObject<Motion>; minDpr: number }) {
+// Watches frame time and steps resolution down on slower GPUs, so motion
+// stays smooth. Never steps back up, which would make quality flicker.
+function AdaptiveQuality({ minDpr }: { minDpr: number }) {
   const setDpr = useThree((state) => state.setDpr);
   const dpr = useThree((state) => state.viewport.dpr);
   const frames = useRef(0);
@@ -598,7 +615,7 @@ function AdaptiveQuality({ motion, minDpr }: { motion: MutableRefObject<Motion>;
   const downgrades = useRef(0);
 
   useFrame((_, delta) => {
-    if (downgrades.current >= 4) return;
+    if (downgrades.current >= 3) return;
     frames.current += 1;
     // Skip the first frames: shader compilation and texture uploads.
     if (frames.current < 30) return;
@@ -607,15 +624,15 @@ function AdaptiveQuality({ motion, minDpr }: { motion: MutableRefObject<Motion>;
     const average = elapsed.current / (frames.current - 30);
     frames.current = 0;
     elapsed.current = 0;
-    if (average > 1 / 45) {
+    if (average > 1 / 45 && dpr > minDpr) {
       downgrades.current += 1;
-      if (dpr > minDpr) setDpr(Math.max(minDpr, dpr * 0.75));
-      motion.current.steps = Math.max(60, Math.round(motion.current.steps * 0.8));
+      setDpr(Math.max(minDpr, dpr * 0.75));
     }
   });
   return null;
 }
 
+// In "demand" mode (reduced motion) render again when the preview changes.
 function InvalidateOn({ value }: { value: number }) {
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -657,7 +674,6 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
     coreHover: 0,
     coreTarget: 0,
     occlusion: projects.map(() => 0),
-    steps: lowPower ? 90 : 150,
   });
   const overlay = useRef<OverlayRefs>({ links: [], core: null, card: null, stage: null });
   const stageRef = useRef<HTMLDivElement>(null);
@@ -763,13 +779,15 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
         <CameraRig orbits={orbits} rig={rig} />
         {reducedMotion ? null : <CameraParallax rig={rig} />}
         <Environment />
-        <BlackHoleBackdrop motion={motion} steps={lowPower ? 90 : 150} />
-        {reducedMotion ? null : <AdaptiveQuality motion={motion} minDpr={0.6} />}
-        <HorizonOccluder />
+        {reducedMotion ? null : <AdaptiveQuality minDpr={0.6} />}
         <ambientLight intensity={0.25} />
-        {/* Warm light from the accretion disk, cool fill from above. */}
+        {/* Warm light from the core onto the cubes, cool fill from above, a
+            soft key on the mark's face and a gold rim from behind it. */}
         <pointLight position={[0, 0.4, 0]} color="#FFD9A0" intensity={70} decay={2} />
         <directionalLight position={[-10, 14, 12]} intensity={0.7} color="#EEEEEE" />
+        <directionalLight position={[-6, 4, 14]} intensity={1.3} color="#FFF1D6" />
+        <directionalLight position={[8, -3, -6]} intensity={1.2} color="#FFD369" />
+        <StellarCore motion={motion} />
         <ProjectCubes orbits={orbits} textures={textures} motion={motion} />
         <OverlaySync orbits={orbits} motion={motion} overlay={overlay} animate={!reducedMotion} />
         <InvalidateOn value={active} />

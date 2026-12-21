@@ -7,8 +7,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ProjectMark } from "@/components/ui/ProjectMark";
+import { StellarMarkFlat } from "@/components/ui/StellarMedal";
 import type { ProjectImage, ProjectStatus } from "@/lib/projects/types";
-import { BlackHole } from "./BlackHole";
 
 export type OrbitProject = {
   slug: string;
@@ -22,7 +22,7 @@ export type OrbitProject = {
 
 type OrbitSystemProps = {
   projects: OrbitProject[];
-  /** Where the black hole at the center leads. */
+  /** Where the Stellar mark at the center leads. */
   centerHref: string;
 };
 
@@ -168,7 +168,7 @@ export function OrbitSystem({ projects, centerHref }: OrbitSystemProps) {
       ))}
 
       <Link href={centerHref} className="orbit-core" aria-label={dict.landing.enterLabel}>
-        <BlackHole />
+        <StellarMarkFlat />
         <span className="orbit-core-label" aria-hidden="true">
           {dict.landing.enterWord}
         </span>

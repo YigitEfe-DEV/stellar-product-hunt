@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Comet } from "@/components/space/Comet";
 import { ShootingStars } from "@/components/space/ShootingStars";
 import type { OrbitProject } from "@/components/space/OrbitSystem";
 import { OrbitHero } from "@/components/space/orbit3d/OrbitHero";
@@ -14,8 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: localeAlternates(lang, "/") };
 }
 
-// Entry page: projects orbit a black hole. Hovering a project previews it;
-// the black hole leads into the directory at /discover.
+// Entry page: projects orbit the Stellar mark. Hovering a project previews
+// it; the mark leads into the directory at /discover. A comet carrying the
+// product name crosses the sky now and then.
 export default async function OrbitLanding() {
   const { lang, dict } = await getI18n();
   const allProjects = await projects.listProjects();
@@ -50,6 +52,7 @@ export default async function OrbitLanding() {
       />
       <StarField count={140} seed={11} />
       <ShootingStars />
+      <Comet />
       <div className="orbit-intro container">
         <p className="eyebrow">{dict.landing.eyebrow}</p>
         <h1 id="orbit-title">{dict.landing.title}</h1>

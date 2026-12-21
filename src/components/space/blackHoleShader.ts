@@ -1,7 +1,9 @@
-// Ray-traced Schwarzschild black hole, drawn on a full-screen quad behind the
-// project cubes. Each pixel's ray starts at the real camera and is bent by
-// the hole's gravity (geodesic approximation a = -1.5 h² x / r⁵, units where
-// the event horizon radius is 1). Where a ray crosses the disk plane inside
+// Ray-traced Schwarzschild black hole at the world origin, drawn on a
+// full-screen quad (the auth pages' space scene uses it). Each pixel's ray
+// starts at the real camera and is bent by the hole's gravity (geodesic
+// approximation a = -1.5 h² x / r⁵, units where the event horizon radius is
+// 1; uScale is that radius in world units, and uHoleRot turns world space into
+// the hole's frame, whose disk lies in its y = 0 plane). Where a ray crosses the disk plane inside
 // the disk, the disk is sampled; rays that fall in are black; rays that
 // escape show a lensed star field. Because light bends, the far side of the
 // disk appears as the arch above and below the shadow, and a thin photon ring
@@ -9,13 +11,19 @@
 //
 // Colors are written in sRGB and tone-mapped here. The output is
 // premultiplied: transparent where nothing is drawn, so the page background
-// shows through and the scene blends into the site.
+// (or a sky drawn before it) shows through and the scene blends into the site.
+// uHover lifts the photon ring and glow, uFlash briefly brightens the disk,
+// uStars and uHalo set the strength of the lensed star field and of the dark
+// halo around the shadow (1 = full).
+//
+// The quad sits just in front of the far plane, so with depth testing on,
+// solid objects in front of the hole stay visible.
 
 export const blackHoleVertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    gl_Position = vec4(position.xy, 0.9999, 1.0);
   }
 `;
 
@@ -27,6 +35,11 @@ export const blackHoleFragmentShader = /* glsl */ `
   uniform mat4 uInvProj;
   uniform float uTime;
   uniform float uHover;
+  uniform float uFlash;
+  uniform float uScale;
+  uniform mat3 uHoleRot;
+  uniform float uStars;
+  uniform float uHalo;
   uniform int uSteps;
 
   varying vec2 vUv;
@@ -102,7 +115,7 @@ export const blackHoleFragmentShader = /* glsl */ `
 
     vec3 col = diskPalette(t);
     col = mix(col * vec3(1.0, 0.72, 0.48), col + vec3(0.05, 0.05, 0.08), smoothstep(0.7, 1.5, doppler));
-    float brightness = (pow(1.0 - t, 1.7) * 2.4 + 0.12) * boost * (0.7 + 0.6 * density);
+    float brightness = (pow(1.0 - t, 1.7) * 2.4 + 0.12) * boost * (0.7 + 0.6 * density) * (1.0 + 1.4 * uFlash);
     // Hot, sharp inner rim where the gas plunges toward the hole.
     brightness += (1.0 - smoothstep(R_IN, R_IN + 0.6, r)) * 1.4 * boost;
 
@@ -125,9 +138,9 @@ export const blackHoleFragmentShader = /* glsl */ `
     vec2 ndc = vUv * 2.0 - 1.0;
     vec4 view = uInvProj * vec4(ndc, 1.0, 1.0);
     view /= view.w;
-    vec3 dir = normalize((uInvView * vec4(view.xyz, 0.0)).xyz);
+    vec3 dir = normalize(uHoleRot * (uInvView * vec4(view.xyz, 0.0)).xyz);
 
-    vec3 pos = uCamPos;
+    vec3 pos = uHoleRot * (uCamPos / uScale);
     vec3 vel = dir;
     vec3 hv = cross(pos, vel);
     float h2 = dot(hv, hv);
@@ -180,8 +193,8 @@ export const blackHoleFragmentShader = /* glsl */ `
       alpha = 1.0;
     } else {
       // Deep space around the hole fades into the page background.
-      float halo = 0.9 * exp(-max(impact - 2.6, 0.0) / 3.2);
-      vec3 stars = starField(normalize(vel));
+      float halo = 0.9 * uHalo * exp(-max(impact - 2.6, 0.0) / 3.2);
+      vec3 stars = starField(normalize(vel)) * uStars;
       float starAlpha = clamp(max(stars.r, stars.g), 0.0, 1.0);
       col += (1.0 - alpha) * stars;
       alpha += (1.0 - alpha) * max(halo, starAlpha);
@@ -191,7 +204,7 @@ export const blackHoleFragmentShader = /* glsl */ `
     // Only light that escapes forms the ring; rays that fall in stay black,
     // apart from a hairline at the very edge of the shadow.
     float ringMask = captured ? smoothstep(2.48, 2.6, impact) : 1.0;
-    float ringAmount = clamp(ring * 0.55 * (1.0 + 0.6 * uHover), 0.0, 1.5) * ringMask;
+    float ringAmount = clamp(ring * 0.55 * (1.0 + 0.6 * uHover + 0.8 * uFlash), 0.0, 1.5) * ringMask;
     col += ringColor * ringAmount;
 
     vec3 hazeColor = vec3(1.0, 0.68, 0.3);
@@ -199,7 +212,7 @@ export const blackHoleFragmentShader = /* glsl */ `
     col += hazeColor * hazeAmount;
     alpha = max(alpha, hazeAmount * 0.8);
 
-    float exposure = 1.25 * (1.0 + 0.22 * uHover);
+    float exposure = 1.25 * (1.0 + 0.22 * uHover + 0.3 * uFlash);
     col = 1.0 - exp(-col * exposure);
 
     // Fade out toward the canvas edges so the scene has no visible border.
