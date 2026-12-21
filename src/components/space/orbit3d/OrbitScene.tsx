@@ -516,7 +516,9 @@ function OverlaySync({
       m.speed = THREE.MathUtils.damp(m.speed, target, 4, delta);
       m.time += Math.min(delta, 0.05) * m.speed;
     }
-    m.coreHover = THREE.MathUtils.damp(m.coreHover, m.coreTarget, 5, delta);
+    // Without animation (reduced motion) the glow switches at once: demand
+    // mode renders only a frame or two, too few to ease in.
+    m.coreHover = animate ? THREE.MathUtils.damp(m.coreHover, m.coreTarget, 5, delta) : m.coreTarget;
 
     const cam = camera as THREE.PerspectiveCamera;
     const distanceToCenter = cam.position.length();
@@ -666,6 +668,8 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
   );
   const [visible, setVisible] = useState(true);
   const [active, setActive] = useState(-1);
+  // Mirrors motion.current.coreTarget so demand mode re-renders on hover/focus.
+  const [coreActive, setCoreActive] = useState(0);
 
   const motion = useRef<Motion>({
     time: 14,
@@ -708,6 +712,10 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
     overlay.current.stage = stageRef.current;
   });
 
+  const setCoreTarget = (value: number) => {
+    motion.current.coreTarget = value;
+    setCoreActive(value);
+  };
   const setActiveIndex = (index: number) => {
     motion.current.activeIndex = index;
     setActive(index);
@@ -791,6 +799,7 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
         <ProjectCubes orbits={orbits} textures={textures} motion={motion} />
         <OverlaySync orbits={orbits} motion={motion} overlay={overlay} animate={!reducedMotion} />
         <InvalidateOn value={active} />
+        <InvalidateOn value={coreActive} />
       </Canvas>
 
       <Link
@@ -800,18 +809,10 @@ export default function OrbitScene({ projects, centerHref }: OrbitSceneProps) {
         ref={(el) => {
           overlay.current.core = el;
         }}
-        onPointerEnter={() => {
-          motion.current.coreTarget = 1;
-        }}
-        onPointerLeave={() => {
-          motion.current.coreTarget = 0;
-        }}
-        onFocus={() => {
-          motion.current.coreTarget = 1;
-        }}
-        onBlur={() => {
-          motion.current.coreTarget = 0;
-        }}
+        onPointerEnter={() => setCoreTarget(1)}
+        onPointerLeave={() => setCoreTarget(0)}
+        onFocus={() => setCoreTarget(1)}
+        onBlur={() => setCoreTarget(0)}
       >
         <span className="orbit3d-pulse" aria-hidden="true" />
         <span className="orbit3d-pulse orbit3d-pulse-late" aria-hidden="true" />
