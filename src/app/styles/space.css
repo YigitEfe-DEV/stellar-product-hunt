@@ -481,13 +481,39 @@
 }
 .hero-orbit-core {
   position: absolute;
-  left: -22px;
-  top: -22px;
-  width: 44px;
-  height: 44px;
+  left: -70px;
+  top: -70px;
+  width: 140px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+}
+/* The gold glow the old dark core had, now behind the mark: a wide, soft
+   falloff with no edge, so it reads as light rather than a disc. */
+.hero-orbit-core::before {
+  content: "";
+  position: absolute;
+  inset: -70px;
   border-radius: 50%;
-  background: #07090c;
-  box-shadow: 0 0 0 1px #ffe9b0b3, 0 0 24px 6px #ffd36940;
+  background: radial-gradient(
+    circle closest-side,
+    #ffe9b080 0%,
+    #ffd36959 20%,
+    #ffd36926 44%,
+    #ffd3690a 70%,
+    #ffd36900 100%
+  );
+}
+.hero-core-canvas {
+  position: absolute;
+  inset: 0;
+}
+.hero-core-flat {
+  position: relative;
+  width: 62%;
+  height: auto;
+  color: var(--light);
+  filter: drop-shadow(0 0 10px #ffd36966);
 }
 @media (max-width: 760px) {
   .hero-orbits {
