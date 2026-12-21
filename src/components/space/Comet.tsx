@@ -2,8 +2,9 @@ import { productName } from "@/lib/brand";
 
 // A slow comet that crosses the landing sky every so often, carrying the
 // product name along its tail. CSS only, so it works with or without WebGL;
-// it passes behind the orbit scene and never takes the pointer. With reduced
-// motion it stays parked in the sky. Decorative: hidden from assistive tech.
+// it passes behind the universe scene (under its nebula clouds and the
+// Stellar mark) and never takes the pointer. With reduced motion it stays
+// parked in the sky. Decorative: hidden from assistive tech.
 
 // Written the way the wordmark shows it ("stellar /hunt"): lowercase, the
 // part after the slash set lighter. Taken from productName, so a rename
