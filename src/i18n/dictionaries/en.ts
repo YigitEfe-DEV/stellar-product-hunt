@@ -58,14 +58,11 @@ export const en = {
   },
   landing: {
     eyebrow: "Stellar ecosystem directory",
-    title: "Projects in orbit",
-    hintPointer: "Hover a project for a quick look. Select the Stellar mark at the center to enter the directory.",
-    hintTouch: "Tap a project for a quick look. Tap the Stellar mark at the center to enter the directory.",
+    title: "The Stellar ecosystem",
+    hint: "Select the Stellar mark to enter the directory of projects built on Stellar.",
     enterLabel: "Enter the project directory",
     enterWord: "Enter",
     enterSub: "the directory",
-    orbitList: "Projects in orbit",
-    viewProject: "View project",
   },
   hero: {
     eyebrow: "Stellar ecosystem directory",

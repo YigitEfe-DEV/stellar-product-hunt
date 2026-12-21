@@ -26,8 +26,8 @@ export function StellarMedal({ tier, size = 28 }: { tier: MedalTier; size?: numb
 }
 
 // The Stellar mark on its own, in currentColor (off-white #EEEEEE by
-// default in CSS). Used at the center of the flat orbit, where WebGL is not
-// available. Decorative.
+// default in CSS). Used at the landing center while the 3D scene loads and
+// where WebGL is not available. Decorative.
 export function StellarMarkFlat({ className }: { className?: string }) {
   return (
     <svg

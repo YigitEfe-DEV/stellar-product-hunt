@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import type { OrbitLogo } from "./types";
 
 // The three.js scene loads only in the browser, on wide screens with WebGL.
 // Elsewhere a still nebula made of gradients takes its place (and on narrow
@@ -22,7 +23,9 @@ function hasWebGL() {
   }
 }
 
-export function AuthCosmos() {
+// orbit: signup page only, the projects whose logos orbit the black hole
+// (decorative cubes; the scene is hidden from assistive tech).
+export function AuthCosmos({ orbit }: { orbit?: OrbitLogo[] }) {
   const [mode, setMode] = useState<"pending" | "3d" | "still">("pending");
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function AuthCosmos() {
 
   return (
     <div className="auth-cosmos" aria-hidden="true">
-      {mode === "3d" ? <CosmosScene /> : <div className="auth-cosmos-still" />}
+      {mode === "3d" ? <CosmosScene orbit={orbit} /> : <div className="auth-cosmos-still" />}
     </div>
   );
 }

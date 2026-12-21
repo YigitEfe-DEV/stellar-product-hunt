@@ -1,5 +1,7 @@
-// Shaders for the auth-page space scene. Colors are written in sRGB, in the
-// site palette (#222831, #393E46, #FFD369, #EEEEEE) plus a warm ember tone.
+// Shaders for the shared space sky (the auth pages' black hole scene and the
+// landing universe around the Stellar mark). Colors are written in sRGB, in
+// the site palette (#222831, #393E46, #FFD369, #EEEEEE) plus a warm ember
+// tone. Only the lazily loaded scenes import this module.
 
 const noise3d = /* glsl */ `
   float hash3(vec3 p) {
@@ -38,8 +40,8 @@ export const nebulaVertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    // Just in front of the far plane: anything solid (the moon) stays in
-    // front of it, and rounding cannot push it past the cleared depth.
+    // Just in front of the far plane: anything solid (the moon, the mark)
+    // stays in front of it, and rounding cannot push it past the cleared depth.
     gl_Position = vec4(position.xy, 0.9999, 1.0);
   }
 `;
@@ -49,6 +51,8 @@ export const nebulaFragmentShader = /* glsl */ `
   uniform mat4 uInvView;
   uniform mat4 uInvProj;
   uniform float uTime;
+  // Overall opacity of the clouds (1 on the auth pages).
+  uniform float uStrength;
   varying vec2 vUv;
   ${noise3d}
   void main() {
@@ -77,7 +81,7 @@ export const nebulaFragmentShader = /* glsl */ `
     color *= 1.0 - lanes * 0.55;
 
     float alpha = clamp(max(color.r, max(color.g, color.b)) * 1.15, 0.0, 1.0);
-    gl_FragColor = vec4(color, alpha);
+    gl_FragColor = vec4(color, alpha) * uStrength;
   }
 `;
 
