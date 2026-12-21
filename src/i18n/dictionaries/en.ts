@@ -59,8 +59,8 @@ export const en = {
   landing: {
     eyebrow: "Stellar ecosystem directory",
     title: "Projects in orbit",
-    hintPointer: "Hover a project for a quick look. Select the black hole to enter the directory.",
-    hintTouch: "Tap a project for a quick look. Tap the black hole to enter the directory.",
+    hintPointer: "Hover a project for a quick look. Select the Stellar mark at the center to enter the directory.",
+    hintTouch: "Tap a project for a quick look. Tap the Stellar mark at the center to enter the directory.",
     enterLabel: "Enter the project directory",
     enterWord: "Enter",
     enterSub: "the directory",

@@ -54,8 +54,8 @@ export const tr: Dictionary = {
   landing: {
     eyebrow: "Stellar ekosistem dizini",
     title: "Yörüngedeki projeler",
-    hintPointer: "Hızlıca göz atmak için bir projenin üzerine gel. Dizine girmek için kara deliği seç.",
-    hintTouch: "Hızlıca göz atmak için bir projeye dokun. Dizine girmek için kara deliğe dokun.",
+    hintPointer: "Hızlıca göz atmak için bir projenin üzerine gel. Dizine girmek için ortadaki Stellar işaretini seç.",
+    hintTouch: "Hızlıca göz atmak için bir projeye dokun. Dizine girmek için ortadaki Stellar işaretine dokun.",
     enterLabel: "Proje dizinine gir",
     enterWord: "Gir",
     enterSub: "dizini keşfet",

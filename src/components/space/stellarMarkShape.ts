@@ -1,8 +1,9 @@
 // Outline of the official Stellar mark, traced (potrace) from
 // public/brand/stellar-logo-white.png, the white logo from the Stellar press
 // kit. Coordinates are normalized: centered on the origin, height 1, y up.
-// Each shape is a flat list of x, y pairs. Used to extrude the 3D mark on the
-// auth pages; the shape itself is not altered.
+// Each shape is a flat list of x, y pairs. Used to extrude the 3D mark at the
+// center of the landing page (see stellarMark3d.ts); the shape itself is not
+// altered. About 20 KB: import it only from the lazily loaded 3D scenes.
 
 export type MarkShape = { outline: number[]; holes: number[][] };
 

@@ -10,7 +10,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { MARK_SHAPES } from "./markShape";
+import { blackHoleFragmentShader, blackHoleVertexShader } from "../blackHoleShader";
 import {
   glowFragmentShader,
   glowVertexShader,
@@ -20,14 +20,23 @@ import {
   pointsVertexShader,
 } from "./shaders";
 
-// Decorative space scene for the auth pages: a nebula sky, the Stellar mark
-// in 3D, a moon, a distant spiral galaxy, a sun and a star field. Drag to
-// turn the view (it eases back to face the mark); click the mark to make it
-// flash.
+// Decorative space scene for the auth pages: a nebula sky, a ray-traced
+// black hole with its golden disk, a moon, a distant spiral galaxy, a sun and
+// a star field. Drag to turn the view (it eases back to face the hole); click
+// the hole to make its disk flash.
 
-const MARK_HEIGHT = 7.4;
-// A slight turn at rest shows the mark's depth; it still reads head-on.
-const MARK_REST_ROTATION = new THREE.Euler(-0.12, 0.38, 0);
+// Event horizon radius in world units (the shader works in horizon radii).
+// The disk then spans 2.6 to 7.6 units: large and centered at this distance.
+const HOLE_SCALE = 1.05;
+// Apparent radius of the shadow, in world units.
+const SHADOW_RADIUS = 2.6 * HOLE_SCALE;
+// Outer edge of the disk, in world units (R_OUT in the shader).
+const DISK_OUTER = 7.6 * HOLE_SCALE;
+// The disk is tipped toward the camera (seen from a little above) and rolled
+// slightly, so it reads as a disk at rest instead of a line.
+const HOLE_TILT = new THREE.Euler(0.17, 0, -0.16);
+// Ray-march steps at full quality (the shader caps them at 180).
+const MAX_STEPS = 150;
 const SUN_DIR = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
 const CAMERA_DISTANCE = 23;
 
@@ -44,6 +53,8 @@ type Control = {
   pulse: number;
   spin: number;
   time: number;
+  // Ray-march steps for the black hole; lowered by AdaptiveQuality.
+  steps: number;
 };
 
 // Deterministic random numbers, so the sky is the same on every visit.
@@ -153,7 +164,7 @@ function Stars({ control, twinkle }: { control: MutableRefObject<Control>; twink
   return <points geometry={geometry} material={material} renderOrder={-1} frustumCulled={false} />;
 }
 
-// A two-armed spiral galaxy far behind the mark.
+// A two-armed spiral galaxy far behind the black hole.
 function Galaxy({ control }: { control: MutableRefObject<Control> }) {
   const material = usePointsMaterial(0);
   const group = useRef<THREE.Group>(null);
@@ -217,64 +228,50 @@ function Sun() {
   );
 }
 
-function buildMarkGeometry() {
-  const toPoints = (flat: number[]) => {
-    const points: THREE.Vector2[] = [];
-    for (let i = 0; i < flat.length; i += 2) points.push(new THREE.Vector2(flat[i], flat[i + 1]));
-    return points;
-  };
-  const shapes = MARK_SHAPES.map(({ outline, holes }) => {
-    const shape = new THREE.Shape(toPoints(outline));
-    shape.holes = holes.map((hole) => new THREE.Path(toPoints(hole)));
-    return shape;
-  });
-  // Same proportions as the chosen concept: a thin slab with a soft bevel.
-  const geometry = new THREE.ExtrudeGeometry(shapes, {
-    depth: 0.05,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.0095,
-    bevelSegments: 6,
-  });
-  geometry.center();
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-// The Stellar mark as a 3D object: the official outline, extruded in the
-// site's off-white. Hover warms it; a click makes it flash.
-function StellarMark({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
+// The black hole at the center: the ray-traced shader on a full-screen quad.
+// Its frame is tipped toward the camera and rolled a little, so the disk
+// reads at rest. An invisible sphere over the shadow takes the pointer:
+// hover lifts the photon ring, a click flashes the disk.
+function BlackHole({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
   const canvas = useThree((state) => state.gl.domElement);
-  const float = useRef<THREE.Group>(null);
-  const geometry = useMemo(() => buildMarkGeometry(), []);
   const material = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
-        color: "#EEEEEE",
-        roughness: 0.35,
-        metalness: 0.15,
-        envMapIntensity: 0.6,
-        emissive: "#FFD369",
-        emissiveIntensity: 0,
+      new THREE.ShaderMaterial({
+        vertexShader: blackHoleVertexShader,
+        fragmentShader: blackHoleFragmentShader,
+        uniforms: {
+          uCamPos: { value: new THREE.Vector3() },
+          uInvView: { value: new THREE.Matrix4() },
+          uInvProj: { value: new THREE.Matrix4() },
+          uTime: { value: 0 },
+          uHover: { value: 0 },
+          uFlash: { value: 0 },
+          uScale: { value: HOLE_SCALE },
+          uHoleRot: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(HOLE_TILT).invert()) },
+          // The nebula and the star field sit behind the hole already: a
+          // softer lensed field and halo keep the sky from looking doubled.
+          uStars: { value: 0.45 },
+          uHalo: { value: 0.55 },
+          uSteps: { value: MAX_STEPS },
+        },
+        transparent: true,
+        depthWrite: false,
+        premultipliedAlpha: true,
       }),
     [],
   );
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      material.dispose();
-    },
-    [geometry, material],
-  );
+  useEffect(() => () => material.dispose(), [material]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const c = control.current;
-    material.emissiveIntensity = c.hover * 0.08 + c.pulse * 0.45;
-    if (float.current) {
-      // A slow drift so the mark feels weightless.
-      float.current.position.y = Math.sin(c.time * 0.6) * 0.12;
-      float.current.rotation.z = Math.sin(c.time * 0.4) * 0.015;
-    }
+    const u = material.uniforms;
+    u.uCamPos.value.copy(camera.position);
+    u.uInvView.value.copy(camera.matrixWorld);
+    u.uInvProj.value.copy(camera.projectionMatrixInverse);
+    u.uTime.value = c.time;
+    u.uHover.value = c.hover;
+    u.uFlash.value = c.pulse;
+    u.uSteps.value = c.steps;
   });
 
   const setHover = (value: number) => {
@@ -284,22 +281,24 @@ function StellarMark({ control, animate }: { control: MutableRefObject<Control>;
   };
 
   return (
-    <group ref={float}>
+    <>
+      <mesh renderOrder={0} frustumCulled={false} material={material}>
+        <planeGeometry args={[2, 2]} />
+      </mesh>
       <mesh
-        geometry={geometry}
-        material={material}
-        scale={MARK_HEIGHT}
-        rotation={MARK_REST_ROTATION}
         onPointerOver={() => setHover(1)}
         onPointerOut={() => setHover(0)}
         onClick={() => {
-          // A click that ended a drag is not a click on the mark. With
+          // A click that ended a drag is not a click on the hole. With
           // reduced motion the flash (an animation) is skipped.
           if (!animate || control.current.dragDistance > 6) return;
           control.current.pulse = 1;
         }}
-      />
-    </group>
+      >
+        <sphereGeometry args={[SHADOW_RADIUS * 1.15, 32, 16]} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </mesh>
+    </>
   );
 }
 
@@ -320,23 +319,47 @@ function Environment() {
   return null;
 }
 
+// The moon circles the hole. In front of it, it simply draws over the quad
+// (the quad is at the far plane); behind it, it fades out over the disk and
+// is hidden by the shadow, since the shader cannot see it.
 function Moon({ control }: { control: MutableRefObject<Control> }) {
   const moon = useRef<THREE.Mesh>(null);
-  useFrame(() => {
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({ color: "#5f6168", roughness: 0.95, metalness: 0, envMapIntensity: 0.05 }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  const toMoon = useMemo(() => new THREE.Vector3(), []);
+  const toCenter = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }) => {
     if (!moon.current) return;
     const a = control.current.time * 0.22 + 1.2;
     moon.current.position.set(Math.cos(a) * 11.5, Math.sin(a) * 2.6, Math.sin(a) * 11.5);
     moon.current.rotation.y = a;
+
+    // How far the moon is from the hole's center, across the line of sight,
+    // in world units at the hole's distance.
+    toMoon.copy(moon.current.position).sub(camera.position);
+    toCenter.copy(camera.position).negate();
+    const centerDistance = toCenter.length();
+    const depth = toMoon.dot(toCenter.normalize());
+    const behind = depth > centerDistance;
+    const offAxis = Math.sqrt(Math.max(toMoon.lengthSq() - depth * depth, 0));
+    const apparent = (offAxis * centerDistance) / Math.max(depth, 0.001);
+    const opacity = behind ? THREE.MathUtils.smoothstep(apparent, SHADOW_RADIUS * 1.1, DISK_OUTER * 0.9) : 1;
+    material.opacity = opacity;
+    material.transparent = opacity < 0.999;
+    moon.current.visible = opacity > 0.01;
   });
   return (
-    <mesh ref={moon}>
+    <mesh ref={moon} material={material} renderOrder={1}>
       <sphereGeometry args={[0.62, 48, 32]} />
-      <meshStandardMaterial color="#5f6168" roughness={0.95} metalness={0} envMapIntensity={0.05} />
     </mesh>
   );
 }
 
-// Turns the camera around the mark: mouse parallax, and
+// Turns the camera around the black hole: mouse parallax, and
 // drag with inertia. Drag listens on the canvas; the page still scrolls
 // vertically on touch (touch-action: pan-y in CSS).
 function CameraRig({ control, animate }: { control: MutableRefObject<Control>; animate: boolean }) {
@@ -413,7 +436,7 @@ function CameraRig({ control, animate }: { control: MutableRefObject<Control>; a
         c.pitch = THREE.MathUtils.clamp(c.pitch + c.pitchVelocity * delta, -0.55, 0.75);
         c.yawVelocity = THREE.MathUtils.damp(c.yawVelocity, 0, 2.2, delta);
         c.pitchVelocity = THREE.MathUtils.damp(c.pitchVelocity, 0, 2.2, delta);
-        // Ease back to the resting view, facing the mark. Yaw returns to
+        // Ease back to the resting view, facing the hole. Yaw returns to
         // the nearest full turn.
         const home = Math.round(c.yaw / (Math.PI * 2)) * Math.PI * 2;
         c.yaw = THREE.MathUtils.damp(c.yaw, home, 0.6, delta);
@@ -440,8 +463,9 @@ function CameraRig({ control, animate }: { control: MutableRefObject<Control>; a
   return null;
 }
 
-// Steps resolution down once on slow GPUs; never back up, to avoid flicker.
-function AdaptiveQuality() {
+// Steps quality down (resolution, then ray-march steps) on slow GPUs; never
+// back up, to avoid flicker.
+function AdaptiveQuality({ control }: { control: MutableRefObject<Control> }) {
   const setDpr = useThree((state) => state.setDpr);
   const dpr = useThree((state) => state.viewport.dpr);
   const frames = useRef(0);
@@ -456,9 +480,10 @@ function AdaptiveQuality() {
     const average = elapsed.current / 90;
     frames.current = 0;
     elapsed.current = 0;
-    if (average > 1 / 45 && dpr > 0.7) {
+    if (average > 1 / 45) {
       downgrades.current += 1;
-      setDpr(Math.max(0.7, dpr * 0.75));
+      if (dpr > 0.7) setDpr(Math.max(0.7, dpr * 0.75));
+      control.current.steps = Math.max(60, Math.round(control.current.steps * 0.8));
     }
   });
   return null;
@@ -484,6 +509,7 @@ export default function CosmosScene() {
     pulse: 0,
     spin: 0,
     time: 12,
+    steps: MAX_STEPS,
   });
 
   useEffect(() => {
@@ -522,17 +548,17 @@ export default function CosmosScene() {
         aria-hidden="true"
       >
         <CameraRig control={control} animate={animate} />
-        {animate ? <AdaptiveQuality /> : null}
+        {animate ? <AdaptiveQuality control={control} /> : null}
         <Nebula control={control} />
         <Stars control={control} twinkle={animate} />
         <Galaxy control={control} />
         <Sun />
         <Environment />
+        <BlackHole control={control} animate={animate} />
         <ambientLight intensity={0.15} />
         <directionalLight position={SUN_DIR.clone().multiplyScalar(50)} intensity={2.2} color="#FFF1D6" />
-        {/* Warm rim light from behind, as in the chosen concept. */}
-        <directionalLight position={[8, -3, -6]} intensity={1.4} color="#FFD369" />
-        <StellarMark control={control} animate={animate} />
+        {/* Warm light from the disk, on the moon's near side. */}
+        <pointLight position={[0, 0.4, 0]} color="#FFD9A0" intensity={40} decay={2} />
         <Moon control={control} />
       </Canvas>
     </div>
